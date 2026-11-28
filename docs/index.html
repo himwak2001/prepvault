@@ -458,6 +458,46 @@ body.public-mode #sidebar{display:none;}
 #content{padding:14px 12px 44px;}
 .editor-section-pill select{max-width:130px;}
 }
+.logo{cursor:pointer}
+.input option{background:var(--surface);color:var(--text)}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;max-width:760px;margin:24px auto 0}
+.dash-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:24px;text-align:left;cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-xs);transition:border-color .16s,box-shadow .16s,transform .16s}
+.dash-card:hover{border-color:var(--accent);box-shadow:var(--shadow-md);transform:translateY(-2px)}
+.dash-icon{width:48px;height:48px;border-radius:14px;background:var(--accent-soft);border:1px solid var(--accent-s);display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+.dash-card h3{font-size:1.05rem;font-weight:600}.dash-card p{font-size:.84rem;color:var(--text-2);line-height:1.5}
+.dsa-pill{padding:4px 11px;border-radius:var(--radius-pill);font-size:.76rem;font-weight:500;color:var(--text-2);cursor:pointer;border:1px solid transparent}
+.dsa-pill:hover{background:var(--surface-tint);color:var(--text)}.dsa-pill.active{background:var(--accent-s);color:var(--accent-text);font-weight:600}
+.dsa-list{display:flex;flex-direction:column;gap:9px}
+.dsa-row{display:flex;align-items:center;gap:14px;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-xs);transition:box-shadow .16s}
+.dsa-row:hover{box-shadow:var(--shadow)}
+.dsa-main{flex:1;min-width:0}.dsa-name{font-size:.9rem;font-weight:600}.dsa-name a{color:var(--text)}.dsa-name a:hover{color:var(--accent);text-decoration:underline}
+.dsa-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:5px}.dsa-meta .badge{padding:2px 8px;font-size:.68rem}
+.dsa-diff-Easy{background:var(--green-s);color:var(--green)}.dsa-diff-Medium{background:var(--yellow-s);color:var(--yellow)}.dsa-diff-Hard{background:var(--red-s);color:var(--red)}
+.dsa-attempts{font-size:.72rem;color:var(--text-3)}
+.dsa-notes{margin-top:6px;font-size:.8rem;color:var(--text-2);white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dsa-conf{display:flex;gap:4px;flex-shrink:0}.dsa-dot{width:14px;height:14px;padding:0;border-radius:50%;border:1.5px solid var(--text-3);cursor:pointer}
+.dsa-dot:hover{border-color:var(--accent)}.dsa-dot.on{background:var(--accent);border-color:var(--accent)}
+.dsa-next{min-width:92px;text-align:right;font-size:.78rem;font-weight:600;color:var(--text-2);font-variant-numeric:tabular-nums}.dsa-next.today{color:var(--yellow)}.dsa-next.over{color:var(--red)}
+.dsa-actions{display:flex;gap:2px;flex-shrink:0}
+.dsa-two{display:flex;gap:10px}.dsa-two .field{flex:1;min-width:0}
+@media(max-width:768px){.dsa-row{flex-wrap:wrap}.dsa-next{text-align:left;min-width:0}}
+.ins-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;max-width:760px;margin:16px auto 0}
+.ins-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px;box-shadow:var(--shadow-xs);min-width:0}
+.ins-wide{grid-column:1/-1}
+.ins-card h4{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);margin-bottom:12px}
+.ins-stats{display:flex;gap:28px;margin-bottom:14px}.ins-stats b{display:block;font-size:1.5rem;font-weight:700;line-height:1.2}.ins-stats span{font-size:.74rem;color:var(--text-2)}
+.hm-wrap{overflow-x:auto;padding-bottom:4px}
+.hm{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,14px);grid-auto-columns:14px;gap:3px;width:max-content}
+.hm i{border-radius:3px;background:var(--surface2)}
+.hm i.l1{background:color-mix(in srgb,var(--green) 30%,var(--surface2))}.hm i.l2{background:color-mix(in srgb,var(--green) 55%,var(--surface2))}
+.hm i.l3{background:color-mix(in srgb,var(--green) 80%,var(--surface2))}.hm i.l4{background:var(--green)}
+.ins-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:.8rem}
+.ins-lbl{width:96px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.ins-bar{flex:1;height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}.ins-bar div{height:100%;border-radius:99px}
+.ins-val{width:58px;flex-shrink:0;text-align:right;font-size:.74rem;color:var(--text-2);font-variant-numeric:tabular-nums}
+.ins-split{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--surface2);margin-bottom:12px}
+.ins-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.78rem;color:var(--text-2)}.ins-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.ins-note{margin-top:10px;font-size:.74rem;color:var(--text-3)}
 </style>
 </head>
 <body>
@@ -536,6 +576,13 @@ body.public-mode #sidebar{display:none;}
     <button class="btn btn-ghost" id="shortcuts-close" style="align-self:flex-end">Done</button>
   </div>
 </div>
+<div id="dsa-modal" class="modal-backdrop hidden"><div class="modal"><div class="modal-title" id="dsa-modal-title">Add Problem</div>
+<div class="field"><label>Problem name</label><input class="input" id="dsa-name" type="text" placeholder="e.g. Two Sum"></div>
+<div class="field"><label>Link <span style="color:var(--text-3);font-weight:400">(optional)</span></label><input class="input" id="dsa-link" type="url" placeholder="https://leetcode.com/problems/two-sum"></div>
+<div class="dsa-two"><div class="field"><label>Topic / pattern</label><input class="input" id="dsa-topic" list="dsa-topics" placeholder="e.g. Arrays, DP"><datalist id="dsa-topics"></datalist></div><div class="field"><label>Difficulty</label><select class="input" id="dsa-diff"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></div></div>
+<div class="dsa-two"><div class="field"><label>Confidence</label><select class="input" id="dsa-conf"><option value="1">1 – Couldn't solve</option><option value="2">2 – Needed hints</option><option value="3" selected>3 – Okay</option><option value="4">4 – Comfortable</option><option value="5">5 – Mastered</option></select></div><div class="field"><label>Next practice</label><input class="input" id="dsa-next" type="date"></div></div>
+<div class="field"><label>Notes <span style="color:var(--text-3);font-weight:400">(optional)</span></label><textarea class="input" id="dsa-notes" rows="3" placeholder="Approach, edge cases, mistakes…"></textarea></div>
+<div class="flex gap-2 justify-between"><button class="btn btn-ghost" id="dsa-cancel">Cancel</button><button class="btn btn-primary" id="dsa-save">Add Problem</button></div></div></div>
 <script>
 const SUPABASE_URL=window.ENV_SUPABASE_URL||'YOUR_SUPABASE_URL',SUPABASE_ANON=window.ENV_SUPABASE_ANON||'YOUR_SUPABASE_ANON_KEY';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON);
@@ -731,7 +778,7 @@ async function showApp(){
   const u=state.user;
   $('user-email').textContent=u.email||'';
   $('user-avatar').textContent=(u.user_metadata?.full_name||u.email||'U')[0].toUpperCase();
-  applyTheme();await loadTopics();showWelcome();
+  applyTheme();await loadTopics();showDashboard();
 }
 async function loadTopics(){
   const{data,error}=await sb.from('topics').select('*,questions(count)').eq('user_id',state.user.id).order('created_at');
@@ -1052,6 +1099,119 @@ sb.auth.onAuthStateChange((ev,session)=>{
   if(ev==='SIGNED_IN'&&session&&!state.user){state.user=session.user;showApp();}
   if(ev==='SIGNED_OUT'){state.user=null;clearAuthFields();showAuthScreen('login');}
 });
+// ── DASHBOARD & PRACTICE DSA ──────────────────────────────
+let dsa=[],dsaFilter='all',dsaEditId=null;
+const DSA_GAP={1:1,2:3,3:7,4:14,5:30};
+const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),today=()=>ymd(new Date());
+const plusDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d);};
+const sortDsa=()=>dsa.sort((a,b)=>(a.next_review||'9999').localeCompare(b.next_review||'9999')||(a.created_at||'').localeCompare(b.created_at||''));
+async function loadDsa(){
+  const{data,error}=await sb.from('dsa_questions').select('*').eq('user_id',state.user.id);
+  if(error)return error.message;
+  dsa=data||[];sortDsa();return null;
+}
+async function showDashboard(){
+  state.currentTopicId=null;renderTopicsList();setCleanUrl(null);
+  $('header-title').textContent='Dashboard';$('header-actions').innerHTML='';
+  const tc=state.topics.length,tq=state.topics.reduce((a,t)=>a+(t.questions?.[0]?.count??0),0);
+  const card=(icon,title,desc,stat,fn)=>`<button class="dash-card" onclick="${fn}"><div class="dash-icon">${icon}</div><h3>${title}</h3><p>${desc}</p><span class="badge badge-blue">${stat}</span></button>`;
+  $('content').innerHTML=`<div class="empty-state" style="gap:6px;padding-bottom:0"><h2>What do you want to do?</h2><p>Pick a mode to get started.</p></div><div class="dash-grid">${card('📝','Interview Q&amp;A','Store and revise interview questions and answers by topic.',`${tc} topic${tc!==1?'s':''} · ${tq} question${tq!==1?'s':''}`,'showWelcome()')}${card('🧩','Practice DSA','Track problems with confidence levels and revision dates.','<span id="dash-dsa-stat">Loading…</span>','showDSA()')}</div><div id="dash-dsa-extra"></div>`;
+  const err=await loadDsa(),el=$('dash-dsa-stat');
+  if(!err&&dsa.length)renderDsaInsights();
+  if(el)el.textContent=err?'Setup needed':`${dsa.length} problem${dsa.length!==1?'s':''} · ${dsa.filter(q=>q.next_review&&q.next_review<=today()).length} due`;
+}
+async function showDSA(){
+  state.currentTopicId=null;renderTopicsList();setCleanUrl(null);
+  $('header-title').textContent='Practice DSA';
+  const ha=$('header-actions');ha.innerHTML='';
+  const b=document.createElement('button');b.className='btn btn-primary btn-sm';b.innerHTML=ic(P.plus,2.5,14)+' Add Problem';b.onclick=()=>openDsaModal();ha.appendChild(b);
+  $('content').innerHTML=`<div id="dsa-root"><div class="loading-center"><div class="spinner"></div></div></div>`;
+  const err=await loadDsa();
+  if(!$('dsa-root'))return;
+  if(err)$('dsa-root').innerHTML=`<div class="empty-state"><h2>Couldn't load DSA problems</h2><p>${esc(err)}<br>Make sure the <b>dsa_questions</b> table exists in Supabase (see setup SQL).</p></div>`;
+  else renderDsa();
+}
+function renderDsa(){
+  const root=$('dsa-root');if(!root)return;
+  const t=today(),isDue=q=>q.next_review&&q.next_review<=t,nDue=dsa.filter(isDue).length,weak=dsa.filter(q=>q.confidence<=2).length;
+  const list=dsa.filter(q=>dsaFilter==='all'||(dsaFilter==='due'?isDue(q):q.confidence<=2));
+  const row=q=>{
+    const n=q.next_review?Math.round((new Date(q.next_review)-new Date(t))/864e5):null;
+    const lbl=n===null?'No date':n<0?`Overdue ${-n}d`:n===0?'Today':n===1?'Tomorrow':`In ${n}d`;
+    const name=/^https?:\/\//i.test(q.link||'')?`<a href="${escAttr(q.link)}" target="_blank" rel="noopener noreferrer">${esc(q.name)}</a>`:esc(q.name);
+    return `<div class="dsa-row" data-id="${q.id}"><div class="dsa-main"><div class="dsa-name">${name}</div><div class="dsa-meta">${q.topic?`<span class="badge badge-blue">${esc(q.topic)}</span>`:''}<span class="badge dsa-diff-${esc(q.difficulty)}">${esc(q.difficulty)}</span><span class="dsa-attempts">${q.attempts} attempt${q.attempts!==1?'s':''}${q.last_practiced?` · last ${q.last_practiced}`:''}</span></div>${q.notes?`<div class="dsa-notes">${esc(q.notes)}</div>`:''}</div><div class="dsa-conf">${[1,2,3,4,5].map(i=>`<button class="dsa-dot${i<=q.confidence?' on':''}" data-c="${i}" title="Confidence ${i}/5"></button>`).join('')}</div><div class="dsa-next${n===0?' today':n<0&&n!==null?' over':''}" title="${q.next_review||''}">${lbl}</div><div class="dsa-actions"><button class="btn-icon" data-act="done" title="Mark practised (reschedules by confidence)">${ic(P.check,2.5)}</button><button class="btn-icon" data-act="edit" title="Edit">${ic(P.edit)}</button><button class="btn-icon" data-act="del" title="Delete">${ic(TR('<path d="M10 11v6M14 11v6"/>'))}</button></div></div>`;
+  };
+  root.innerHTML=!dsa.length
+    ?`<div class="empty-state">${ic('<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',1.2,48)}<h2>No problems yet</h2><p>Add the problems you practise to track confidence and revision dates.</p><button class="btn btn-primary" onclick="openDsaModal()">${ic(P.plus,2.5,14)} Add first problem</button></div>`
+    :`<div class="topic-meta"><span class="badge badge-blue">${dsa.length} problem${dsa.length!==1?'s':''}</span>${nDue?`<span class="badge badge-yellow">${nDue} due</span>`:''}${weak?`<span class="badge" style="background:var(--red-s);color:var(--red)">${weak} weak</span>`:''}</div><div class="study-bar"><div class="filter-pills">${[['all','All'],['due',`Due (${nDue})`],['weak',`Weak (${weak})`]].map(([k,l])=>`<button class="dsa-pill${dsaFilter===k?' active':''}" data-f="${k}">${l}</button>`).join('')}</div></div><div class="dsa-list" id="dsa-list">${list.length?list.map(row).join(''):`<div class="section-empty">Nothing here.</div>`}</div>`;
+  $$('.dsa-pill',root).forEach(b=>b.onclick=()=>{dsaFilter=b.dataset.f;renderDsa();});
+  $('dsa-list')?.addEventListener('click',dsaAction);
+}
+async function dsaUpdate(id,patch,msg){
+  const{error}=await sb.from('dsa_questions').update(patch).eq('id',id).eq('user_id',state.user.id);
+  if(error)return toast('Update failed','err');
+  Object.assign(dsa.find(x=>x.id===id),patch);sortDsa();renderDsa();if(msg)toast(msg);
+}
+async function dsaAction(e){
+  const b=e.target.closest('[data-act],.dsa-dot');if(!b)return;
+  const id=b.closest('.dsa-row').dataset.id,q=dsa.find(x=>x.id===id);
+  if(b.classList.contains('dsa-dot'))return dsaUpdate(id,{confidence:+b.dataset.c});
+  if(b.dataset.act==='edit')return openDsaModal(q);
+  if(b.dataset.act==='done'){const next=plusDays(DSA_GAP[q.confidence]);logPractice(id);return dsaUpdate(id,{attempts:q.attempts+1,last_practiced:today(),next_review:next},`Practised! Next: ${next}`);}
+  if(!await showConfirm('Delete problem?','This cannot be undone.'))return;
+  const{error}=await sb.from('dsa_questions').delete().eq('id',id).eq('user_id',state.user.id);
+  if(error)return toast('Delete failed','err');
+  dsa=dsa.filter(x=>x.id!==id);toast('Problem deleted');renderDsa();
+}
+function openDsaModal(q=null){
+  dsaEditId=q?.id||null;
+  $('dsa-modal-title').textContent=q?'Edit Problem':'Add Problem';$('dsa-save').textContent=q?'Save Changes':'Add Problem';
+  $('dsa-name').value=q?.name||'';$('dsa-link').value=q?.link||'';$('dsa-topic').value=q?.topic||'';
+  $('dsa-diff').value=q?.difficulty||'Medium';$('dsa-conf').value=q?.confidence||3;$('dsa-notes').value=q?.notes||'';
+  const n=$('dsa-next');n.value=q?q.next_review||'':plusDays(DSA_GAP[3]);
+  if(q)n.dataset.t=1;else delete n.dataset.t;
+  $('dsa-topics').innerHTML=[...new Set(dsa.map(x=>x.topic).filter(Boolean))].map(t=>`<option value="${escAttr(t)}">`).join('');
+  show('dsa-modal');setTimeout(()=>$('dsa-name').focus(),50);
+}
+$('dsa-next').oninput=()=>$('dsa-next').dataset.t=1;
+$('dsa-conf').onchange=()=>{if(!$('dsa-next').dataset.t)$('dsa-next').value=plusDays(DSA_GAP[$('dsa-conf').value]);};
+$('dsa-cancel').onclick=()=>hide('dsa-modal');
+$('dsa-save').onclick=async()=>{
+  const name=$('dsa-name').value.trim(),link=$('dsa-link').value.trim();
+  if(!name)return toast('Problem name required','err');
+  if(link&&!/^https?:\/\//i.test(link))return toast('Link must start with http:// or https://','err');
+  const row={name,link:link||null,topic:$('dsa-topic').value.trim()||null,difficulty:$('dsa-diff').value,confidence:+$('dsa-conf').value,next_review:$('dsa-next').value||null,notes:$('dsa-notes').value.trim()||null};
+  const btn=$('dsa-save'),id=dsaEditId;btn.disabled=true;
+  const{data,error}=await(id?sb.from('dsa_questions').update(row).eq('id',id).eq('user_id',state.user.id).select().single()
+    :sb.from('dsa_questions').insert({...row,user_id:state.user.id,attempts:1,last_practiced:today()}).select().single());
+  btn.disabled=false;
+  if(error)return toast(error.message,'err');
+  if(id)Object.assign(dsa.find(x=>x.id===id),data);else{dsa.push(data);logPractice(data.id);}
+  toast(id?'Problem updated':'Problem added');hide('dsa-modal');sortDsa();renderDsa();
+};
+const logPractice=pid=>sb.from('dsa_logs').insert({user_id:state.user.id,problem_id:pid,practiced_on:today()}).then(()=>{},()=>{});
+const dayShift=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return ymd(d);};
+async function renderDsaInsights(){
+  const{data,error}=await sb.from('dsa_logs').select('practiced_on').eq('user_id',state.user.id).order('practiced_on',{ascending:false}).limit(1000);
+  const el=$('dash-dsa-extra');if(!el)return;
+  const days=new Map();
+  (data||[]).forEach(r=>days.set(r.practiced_on,(days.get(r.practiced_on)||0)+1));
+  dsa.forEach(q=>{if(q.last_practiced&&!days.has(q.last_practiced))days.set(q.last_practiced,1);});
+  const t=today();
+  let cur=0,d=days.has(t)?t:dayShift(t,-1);
+  while(days.has(d)){cur++;d=dayShift(d,-1);}
+  let best=0,run=0,prev=null;
+  [...days.keys()].sort().forEach(k=>{run=prev&&dayShift(prev,1)===k?run+1:1;best=Math.max(best,run);prev=k;});
+  const start=dayShift(t,-(25*7+new Date(t+'T12:00:00').getDay()));let cells='';
+  for(let i=0;i<182;i++){const k=dayShift(start,i),n=days.get(k)||0;cells+=k>t?'<i style="visibility:hidden"></i>':`<i class="l${n>=5?4:n>=3?3:n}" title="${k}: ${n} practised"></i>`;}
+  const g={};dsa.forEach(q=>(g[q.topic||'Untagged']=g[q.topic||'Untagged']||[]).push(q.confidence));
+  const weak=Object.entries(g).map(([k,a])=>[k,a.reduce((x,y)=>x+y,0)/a.length,a.length]).sort((a,b)=>a[1]-b[1]||b[2]-a[2]).slice(0,5)
+    .map(([k,avg,n])=>`<div class="ins-row"><span class="ins-lbl" title="${escAttr(k)}">${esc(k)}</span><div class="ins-bar"><div style="width:${avg/5*100}%;background:var(${avg<2.5?'--red':avg<3.5?'--yellow':'--green'})"></div></div><span class="ins-val">${avg.toFixed(1)} · ${n}</span></div>`).join('');
+  const dif=[['Easy','--green'],['Medium','--yellow'],['Hard','--red']].map(([k,c])=>[k,c,dsa.filter(q=>q.difficulty===k).length]);
+  el.innerHTML=`<div class="ins-grid"><div class="ins-card ins-wide"><h4>Practice streak</h4><div class="ins-stats"><div><b>${cur}</b><span>day streak</span></div><div><b>${best}</b><span>longest streak</span></div><div><b>${days.size}</b><span>days practised</span></div></div><div class="hm-wrap"><div class="hm">${cells}</div></div>${error?'<p class="ins-note">Run the dsa_logs SQL to track your full practice history.</p>':''}</div><div class="ins-card"><h4>Weakest topics</h4>${weak}</div><div class="ins-card"><h4>Difficulty split</h4><div class="ins-split">${dif.map(([k,c,n])=>`<div style="width:${n/dsa.length*100}%;background:var(${c})" title="${k}: ${n}"></div>`).join('')}</div><div class="ins-legend">${dif.map(([k,c,n])=>`<span><i style="background:var(${c})"></i>${k} ${n}</span>`).join('')}</div></div></div>`;
+  const w=el.querySelector('.hm-wrap');w.scrollLeft=w.scrollWidth;
+}
+const logo=document.querySelector('.logo');logo.title='Dashboard';logo.onclick=()=>{closeSidebar();showDashboard();};
 boot();
 </script>
 </body>
