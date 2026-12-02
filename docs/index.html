@@ -147,15 +147,6 @@ to{opacity:1;transform:none;}
   font-size:.9rem;flex-shrink:0;
 }
 #close-sidebar{display:none;}
-.sidebar-nav{padding:4px 10px 8px;display:flex;flex-direction:column;gap:2px;}
-.sidebar-nav.in-qa{border-bottom:1px solid var(--border);margin-bottom:8px;padding-bottom:10px;}
-.nav-item{
-  display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--radius-pill);cursor:pointer;
-  color:var(--text-2);font-size:.86rem;font-weight:500;transition:background .14s,color .14s;
-}
-.nav-item:hover{background:var(--surface2);color:var(--text);}
-.nav-item.active{background:var(--accent-s);color:var(--accent-text);font-weight:600;}
-.sidebar-spacer{flex:1;}
 .sidebar-search{padding:6px 14px 12px;position:relative;}
 .sidebar-search input{
   width:100%;padding:8px 28px 8px 36px;border:1px solid transparent;border-radius:var(--radius-pill);background:var(--surface);font-size:.83rem;color:var(--text);
@@ -507,6 +498,24 @@ body.public-mode #sidebar{display:none;}
 .ins-split{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--surface2);margin-bottom:12px}
 .ins-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.78rem;color:var(--text-2)}.ins-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .ins-note{margin-top:10px;font-size:.74rem;color:var(--text-3)}
+.ai-panel{max-width:620px;width:100%;display:flex;flex-direction:column;gap:10px}
+.ai-ctx{font-size:.8rem;color:var(--text-2);padding:8px 10px;background:var(--surface2);border-radius:var(--radius);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-log{height:min(46vh,380px);overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:2px}
+.ai-hint{margin:auto;color:var(--text-3);font-size:.84rem;text-align:center}
+.ai-msg{max-width:92%;padding:9px 13px;border-radius:12px;font-size:.88rem;line-height:1.55;overflow-wrap:anywhere}
+.ai-msg.user{align-self:flex-end;background:var(--accent);color:#fff;white-space:pre-wrap}
+.ai-msg.bot{align-self:flex-start;background:var(--surface2);border:1px solid var(--border)}
+.ai-msg.err{align-self:flex-start;background:var(--red-s);color:var(--red)}
+.ai-msg pre{overflow-x:auto}
+.ai-chips{display:flex;gap:6px;flex-wrap:wrap}
+.ai-chip{padding:4px 10px;border-radius:var(--radius-pill);font-size:.74rem;border:1px solid var(--border);color:var(--text-2);cursor:pointer;background:var(--surface)}
+.ai-chip:hover{border-color:var(--accent);color:var(--accent)}
+.ai-compose{display:flex;gap:8px;align-items:flex-end}.ai-compose textarea{flex:1;resize:none;max-height:120px}
+.ai-note{font-size:.7rem;color:var(--text-3)}
+.ti-group{padding:14px 12px 4px;font-size:.66rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text-3)}
+.ppl-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)}
+.ppl-mail{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.84rem}
+.ppl-row .input.ppl-perm{width:auto;padding:4px 8px;font-size:.78rem}
 </style>
 </head>
 <body>
@@ -524,14 +533,8 @@ body.public-mode #sidebar{display:none;}
   <div id="sidebar-overlay"></div>
   <nav id="sidebar">
     <div class="sidebar-header"><div class="logo"><div class="logo-mark">P</div><span>PrepVault</span></div><button class="btn-icon" id="close-sidebar" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
-    <div class="sidebar-nav" id="sidebar-nav">
-      <div class="nav-item active" data-nav="dashboard" id="nav-dashboard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Dashboard</span></div>
-      <div class="nav-item" data-nav="qa" id="nav-qa"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Interview Q&amp;A</span></div>
-      <div class="nav-item" data-nav="dsa" id="nav-dsa"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Practice DSA</span></div>
-    </div>
-    <div class="sidebar-search hidden" id="sidebar-search"><div class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div><input type="search" id="search-input" placeholder="Search questions…" autocomplete="off"><span class="search-kbd">/</span></div>
-    <div class="sidebar-topics hidden" id="sidebar-topics"><div class="sidebar-section-label">My Topics</div><div id="topics-list"><div class="loading-center" style="padding:24px"><div class="spinner"></div></div></div><button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:10px" id="new-topic-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg> New Topic </button></div>
-    <div class="sidebar-spacer" id="sidebar-spacer"></div>
+    <div class="sidebar-search"><div class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div><input type="search" id="search-input" placeholder="Search questions…" autocomplete="off"><span class="search-kbd">/</span></div>
+    <div class="sidebar-topics" id="sidebar-topics"><div class="sidebar-section-label">My Topics</div><div id="topics-list"><div class="loading-center" style="padding:24px"><div class="spinner"></div></div></div><button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:10px" id="new-topic-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg> New Topic </button></div>
     <div class="sidebar-footer"><div class="user-avatar" id="user-avatar">?</div><div class="user-email truncate" id="user-email"></div><div class="flex gap-1"><button class="btn-icon" id="shortcuts-btn" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 16h8"/></svg></button><button class="btn-icon" id="theme-toggle" title="Cycle theme (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></button><button class="btn-icon" id="signout-btn" title="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button></div></div>
   </nav>
   <div id="main">
@@ -593,11 +596,22 @@ body.public-mode #sidebar{display:none;}
 </div>
 <div id="dsa-modal" class="modal-backdrop hidden"><div class="modal"><div class="modal-title" id="dsa-modal-title">Add Problem</div>
 <div class="field"><label>Problem name</label><input class="input" id="dsa-name" type="text" placeholder="e.g. Two Sum"></div>
-<div class="field"><label>Link <span style="color:var(--text-3);font-weight:400">(optional)</span></label><input class="input" id="dsa-link" type="url" placeholder="[https://leetcode.com/problems/two-sum](https://leetcode.com/problems/two-sum)"></div>
+<div class="field"><label>Link <span style="color:var(--text-3);font-weight:400">(optional)</span></label><input class="input" id="dsa-link" type="url" placeholder="https://leetcode.com/problems/two-sum"></div>
 <div class="dsa-two"><div class="field"><label>Topic / pattern</label><input class="input" id="dsa-topic" list="dsa-topics" placeholder="e.g. Arrays, DP"><datalist id="dsa-topics"></datalist></div><div class="field"><label>Difficulty</label><select class="input" id="dsa-diff"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></div></div>
 <div class="dsa-two"><div class="field"><label>Confidence</label><select class="input" id="dsa-conf"><option value="1">1 – Couldn't solve</option><option value="2">2 – Needed hints</option><option value="3" selected>3 – Okay</option><option value="4">4 – Comfortable</option><option value="5">5 – Mastered</option></select></div><div class="field"><label>Next practice</label><input class="input" id="dsa-next" type="date"></div></div>
 <div class="field"><label>Notes <span style="color:var(--text-3);font-weight:400">(optional)</span></label><textarea class="input" id="dsa-notes" rows="3" placeholder="Approach, edge cases, mistakes…"></textarea></div>
 <div class="flex gap-2 justify-between"><button class="btn btn-ghost" id="dsa-cancel">Cancel</button><button class="btn btn-primary" id="dsa-save">Add Problem</button></div></div></div>
+<div id="ai-modal" class="modal-backdrop hidden"><div class="modal ai-panel"><div class="flex gap-2 justify-between items-center"><div class="modal-title" style="margin:0">✨ Ask AI</div><button class="btn btn-ghost btn-sm" id="ai-close">Close</button></div>
+<div class="ai-ctx" id="ai-title"></div><div class="ai-log" id="ai-log"></div><div class="ai-chips" id="ai-chips"></div>
+<div class="ai-compose"><textarea class="input" id="ai-input" rows="1" placeholder="Ask a follow-up… (Enter to send)"></textarea><button class="btn btn-primary" id="ai-send">Send</button></div>
+<p class="ai-note">AI can make mistakes — verify important details.</p></div></div>
+<div id="people-modal" class="modal-backdrop hidden"><div class="modal"><div class="modal-title">Share access</div>
+<p id="people-topic" style="font-size:.84rem;color:var(--text-2);margin-bottom:14px"></p>
+<div class="dsa-two"><div class="field" style="flex:2"><label>Email</label><input class="input" id="people-email" type="email" placeholder="friend@example.com"></div><div class="field"><label>Permission</label><select class="input" id="people-perm"><option value="view">Can view</option><option value="edit">Can edit</option></select></div></div>
+<button class="btn btn-primary btn-sm" id="people-add">Share</button>
+<p class="ins-note">They'll see this topic under "Shared with me" when signed in with that email. "Can edit" lets them add, edit and delete questions and sections, but not rename, delete or share the topic.</p>
+<div id="people-list" style="margin-top:14px"></div>
+<div class="flex gap-2 justify-between" style="margin-top:14px"><span></span><button class="btn btn-ghost" id="people-close">Done</button></div></div></div>
 <script>
 const SUPABASE_URL=window.ENV_SUPABASE_URL||'YOUR_SUPABASE_URL',SUPABASE_ANON=window.ENV_SUPABASE_ANON||'YOUR_SUPABASE_ANON_KEY';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON);
@@ -627,20 +641,9 @@ const fetchTopicData=id=>Promise.all([sb.from('sections').select('*').eq('topic_
 const clearAuthFields=()=>['auth-email','auth-password','auth-name','auth-confirm'].forEach(i=>$(i).value='');
 
 // ── STATE ─────────────────────────────────────────────────
-const state={user:null,mode:'dashboard',topics:[],sections:[],questions:[],currentTopicId:null,editingQId:null,editingTopicId:null,editingSectionId:null,movingQId:null,publicMode:false,
+const state={user:null,topics:[],sections:[],questions:[],currentTopicId:null,editingQId:null,editingTopicId:null,editingSectionId:null,movingQId:null,publicMode:false,
   theme:localStorage.getItem('pv-theme')||'auto',expandedSections:new Set(),progress:(()=>{try{return JSON.parse(localStorage.getItem('pv-progress')||'{}');}catch{return {};}})(),
   statusFilter:'all',zenMode:false,focusedCardId:null};
-
-function setAppMode(mode){
-  state.mode=mode;
-  const isQA=mode==='qa';
-  $('sidebar-search')?.classList.toggle('hidden',!isQA);
-  $('sidebar-topics')?.classList.toggle('hidden',!isQA);
-  $('sidebar-spacer')?.classList.toggle('hidden',isQA);
-  $('sidebar-nav')?.classList.toggle('in-qa',isQA);
-  $$('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.nav===mode));
-  if(!isQA&&$('search-input')){$('search-input').value='';renderTopicsList();}
-}
 
 // ── THEME (Auto → Light → Warm Sepia → Soft Dark) ─────────
 const THEME_META={
@@ -807,34 +810,38 @@ async function showApp(){
   applyTheme();await loadTopics();showDashboard();
 }
 async function loadTopics(){
-  const{data,error}=await sb.from('topics').select('*,questions(count)').eq('user_id',state.user.id).order('created_at');
-  if(error)return toast('Failed to load topics','err');
-  state.topics=data||[];renderTopicsList();
+  const[own,sh]=await Promise.all([sb.from('topics').select('*,questions(count)').eq('user_id',state.user.id).order('created_at'),
+    sb.from('topic_shares').select('permission,owner_email,topic:topics(*,questions(count))').eq('shared_with_email',(state.user.email||'').toLowerCase())]);
+  if(own.error)return toast('Failed to load topics','err');
+  state.topics=[...(own.data||[]),...(sh.data||[]).filter(r=>r.topic&&r.topic.user_id!==state.user.id).map(r=>({...r.topic,_shared:true,_perm:r.permission,_owner:r.owner_email}))];
+  renderTopicsList();
 }
 function renderTopicsList(filter=''){
   const el=$('topics-list'),list=filter?state.topics.filter(t=>t.name.toLowerCase().includes(filter.toLowerCase())):state.topics;
   if(!list.length){el.innerHTML=`<div style="padding:12px 12px;font-size:.82rem;color:var(--text-3)">${filter?'No topics match.':'No topics yet.'}</div>`;return;}
-  el.innerHTML=list.map(t=>`<div class="topic-item${t.id===state.currentTopicId?' active':''}" data-id="${t.id}"><span class="ti-name">${esc(t.name)}</span>${t.is_public?ic(P.lock,2.5,11,'ti-lock'):''}<span class="ti-badge">${t.questions?.[0]?.count??0}</span></div>`).join('');
+  const item=t=>`<div class="topic-item${t.id===state.currentTopicId?' active':''}" data-id="${t.id}"${t._shared?` title="Shared by ${escAttr(t._owner||'someone')} · ${t._perm==='edit'?'can edit':'view only'}"`:''}><span class="ti-name">${esc(t.name)}</span>${t._shared?ic(PEOPLE,2.2,11,'ti-lock'):t.is_public?ic(P.lock,2.5,11,'ti-lock'):''}<span class="ti-badge">${t.questions?.[0]?.count??0}</span></div>`,shr=list.filter(t=>t._shared);
+  el.innerHTML=list.filter(t=>!t._shared).map(item).join('')+(shr.length?`<div class="ti-group">Shared with me</div>`+shr.map(item).join(''):'');
   $$('.topic-item',el).forEach(i=>i.addEventListener('click',()=>{closeSidebar();loadTopic(i.dataset.id);}));
 }
 function saveExpandedState(){$$('.section-block').forEach(b=>state.expandedSections[b.classList.contains('collapsed')?'delete':'add'](b.dataset.sectionId));}
 
 async function loadTopic(id){
-  setAppMode('qa');
   if(id!==state.currentTopicId){state.expandedSections.clear();state.statusFilter='all';state.focusedCardId=null;}
   state.currentTopicId=id;renderTopicsList();
   const topic=state.topics.find(t=>t.id===id);if(!topic)return;
   setCleanUrl(topic);$('header-title').textContent=topic.name;
   const ha=$('header-actions');ha.innerHTML='';
   const mk=(cls,html,fn,title)=>{const b=document.createElement('button');b.className=cls;if(title)b.title=title;b.innerHTML=html;b.onclick=fn;ha.appendChild(b);};
-  mk('btn btn-primary btn-sm',ic(P.plus,2.5,14)+' Add Question',()=>openEditor(null,id));
-  mk('btn btn-ghost btn-sm',ic('<rect x="2" y="3" width="20" height="4" rx="1"/><rect x="2" y="10" width="20" height="4" rx="1"/><rect x="2" y="17" width="20" height="4" rx="1"/>',2,14)+' Add Section',()=>openSectionModal(null,id));
-  mk('btn-icon',ic('<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>'),()=>openTopicModal(topic),'Topic options');
+  const canEdit=!topic._shared||topic._perm==='edit';
+  if(canEdit)mk('btn btn-primary btn-sm',ic(P.plus,2.5,14)+' Add Question',()=>openEditor(null,id));
+  if(canEdit)mk('btn btn-ghost btn-sm',ic('<rect x="2" y="3" width="20" height="4" rx="1"/><rect x="2" y="10" width="20" height="4" rx="1"/><rect x="2" y="17" width="20" height="4" rx="1"/>',2,14)+' Add Section',()=>openSectionModal(null,id));
+  if(!topic._shared)mk('btn btn-ghost btn-sm',ic(PEOPLE,2,14)+' Share access',()=>openPeopleModal(topic));
+  if(!topic._shared)mk('btn-icon',ic('<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>'),()=>openTopicModal(topic),'Topic options');
   $('content').innerHTML=`<div class="loading-center"><div class="spinner"></div></div>`;
   const[{data:s},{data:q,error}]=await fetchTopicData(id);
   if(error)return toast('Failed to load questions','err');
   state.sections=s||[];state.questions=q||[];
-  renderTopicContent(state.questions,state.sections,topic,false);
+  renderTopicContent(state.questions,state.sections,topic,!canEdit);
 }
 
 // ── RENDER TOPIC CONTENT ──────────────────────────────────
@@ -846,10 +853,10 @@ async function toggleQCard(card){
 }
 function renderTopicContent(questions,sections,topic,ro){
   const content=$('content'),plural=(n,w)=>`${n} ${w}${n!==1?'s':''}`;
-  const pubBadge=topic.is_public
+  const pubBadge=topic._shared?`<span class="badge badge-blue">${ic(PEOPLE,2.5,10)} Shared by ${esc(topic._owner||'someone')} · ${topic._perm==='edit'?'Can edit':'View only'}</span>`:topic.is_public
     ?`<span class="badge badge-green">${ic('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',2.5,10)} Public</span>`
     :`<span class="badge badge-yellow">${ic(P.lock,2.5,10)} Private</span>`;
-  const shareBtn=!ro&&topic.is_public?`<button class="btn btn-ghost btn-sm" id="share-btn-top">${ic('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',2,13)} Share</button>`:'';
+  const shareBtn=!ro&&topic.is_public&&!topic._shared?`<button class="btn btn-ghost btn-sm" id="share-btn-top">${ic('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',2,13)} Share</button>`:'';
   const grouped={__none__:[]};
   sections.forEach(s=>grouped[s.id]=[]);
   questions.forEach(q=>grouped[q.section_id&&grouped[q.section_id]!==undefined?q.section_id:'__none__'].push(q));
@@ -877,13 +884,13 @@ function renderTopicContent(questions,sections,topic,ro){
     const st=card.querySelector('.q-status');
     if(st)st.addEventListener('click',e=>{e.stopPropagation();cycleQStatus(card.dataset.id,st);});
   });
-  if(!ro)[['.q-edit',b=>openEditor(b.dataset.id,topic.id)],['.q-delete',b=>deleteQuestion(b.dataset.id)],['.q-move',b=>openMoveModal(b.dataset.id,b.dataset.section)]]
+  if(!ro)[['.q-ask',b=>openAskAI('q',b.dataset.id)],['.q-edit',b=>openEditor(b.dataset.id,topic.id)],['.q-delete',b=>deleteQuestion(b.dataset.id)],['.q-move',b=>openMoveModal(b.dataset.id,b.dataset.section)]]
     .forEach(([s,f])=>$$(s,content).forEach(b=>b.addEventListener('click',()=>f(b))));
   bindShare();updateProgressUI();applyStatusFilter();
 }
 function renderQCard(q,num,ro,sid){
   const status=getQStatus(q.id);
-  const actions=ro?'':`<div class="q-actions"><button class="btn-icon q-move" data-id="${q.id}" data-section="${sid||''}" title="Move to section">${ic('<path d="M5 9l4-4 4 4"/><path d="M9 5v14"/><path d="M19 15l-4 4-4-4"/><path d="M15 19V5"/>')}</button><button class="btn-icon q-edit" data-id="${q.id}" title="Edit">${ic(P.edit)}</button><button class="btn-icon q-delete" data-id="${q.id}" title="Delete">${ic(TR('<path d="M10 11v6M14 11v6"/>'))}</button></div>`;
+  const actions=ro?'':`<div class="q-actions"><button class="btn-icon q-ask" data-id="${q.id}" title="Ask AI about this answer">${ic(SPARK)}</button><button class="btn-icon q-move" data-id="${q.id}" data-section="${sid||''}" title="Move to section">${ic('<path d="M5 9l4-4 4 4"/><path d="M9 5v14"/><path d="M19 15l-4 4-4-4"/><path d="M15 19V5"/>')}</button><button class="btn-icon q-edit" data-id="${q.id}" title="Edit">${ic(P.edit)}</button><button class="btn-icon q-delete" data-id="${q.id}" title="Delete">${ic(TR('<path d="M10 11v6M14 11v6"/>'))}</button></div>`;
   return `<div class="q-card" data-id="${q.id}"><div class="q-header"><div class="q-num">${num}</div><div class="q-text">${renderQuestionMd(q.question)}</div><button class="q-status" data-status="${status}" title="Click to cycle study status (M)">${statusMarkup(status)}</button>${actions}${ic('<polyline points="9 18 15 12 9 6"/>',2.5,16,'q-chevron')}</div><div class="q-answer-wrap"><div class="q-answer"><div class="q-answer-inner md-body" data-md="${escAttr(q.answer||'')}"><div class="spinner" style="width:18px;height:18px"></div></div></div></div></div>`;
 }
 function toggleSection(b){b.classList.toggle('collapsed');state.expandedSections[b.classList.contains('collapsed')?'delete':'add'](b.dataset.sectionId);}
@@ -911,7 +918,7 @@ document.addEventListener('keydown',async e=>{
     return;
   }
   if(typing||anyModalOpen()||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(k==='/'){if(state.mode!=='qa')return;e.preventDefault();if(state.zenMode)toggleZenMode(false);openSidebar();const s=$('search-input');s.focus();s.select();return;}
+  if(k==='/'){e.preventDefault();if(state.zenMode)toggleZenMode(false);openSidebar();const s=$('search-input');s.focus();s.select();return;}
   if(k==='?'){e.preventDefault();show('shortcuts-modal');return;}
   if(K==='f'){e.preventDefault();toggleZenMode();return;}
   if(K==='t'){e.preventDefault();toggleTheme();return;}
@@ -942,7 +949,7 @@ $('section-save').onclick=async()=>{
   const name=$('section-name-input').value.trim();
   if(!name)return toast('Section name required','err');
   const btn=$('section-save'),edit=state.editingSectionId;btn.disabled=true;
-  const{error}=await(edit?sb.from('sections').update({name}).eq('id',edit):sb.from('sections').insert({name,topic_id:state.editingTopicId,user_id:state.user.id,sort_order:state.sections.length}));
+  const{error}=await(edit?sb.from('sections').update({name}).eq('id',edit):sb.from('sections').insert({name,topic_id:state.editingTopicId,user_id:ownerId(state.editingTopicId),sort_order:state.sections.length}));
   if(error){toast(error.message,'err');btn.disabled=false;return;}
   toast(edit?'Section renamed':'Section created');
   btn.disabled=false;hide('section-modal');saveExpandedState();await loadTopic(state.currentTopicId);
@@ -1020,7 +1027,7 @@ $('editor-save').onclick=async()=>{
   btn.disabled=true;btn.innerHTML=`${spin(14)} Saving…`;
   const{error}=await(qId
     ?sb.from('questions').update({question,answer,section_id,updated_at:new Date().toISOString()}).eq('id',qId).eq('topic_id',topicId)
-    :sb.from('questions').insert({question,answer,section_id,topic_id:topicId,user_id:state.user.id,sort_order:state.questions.length}));
+    :sb.from('questions').insert({question,answer,section_id,topic_id:topicId,user_id:ownerId(topicId),sort_order:state.questions.length}));
   btn.disabled=false;btn.textContent='Save Question';
   if(error)return toast('Save failed: '+error.message,'err');
   toast(qId?'Question updated':'Question added');
@@ -1086,7 +1093,6 @@ const showShareModal=t=>{$('share-url').value=`${location.origin}${location.path
 $('copy-share-url').onclick=()=>navigator.clipboard.writeText($('share-url').value).then(()=>toast('Link copied!'));
 $('share-close').onclick=()=>hide('share-modal');
 function showWelcome(){
-  setAppMode('qa');state.currentTopicId=null;renderTopicsList();
   $('header-title').textContent='PrepVault';$('header-actions').innerHTML='';setCleanUrl(null);
   const tc=state.topics.length,tq=state.topics.reduce((a,t)=>a+(t.questions?.[0]?.count??0),0);
   $('content').innerHTML=`<div class="empty-state" style="gap:20px"><div style="width:64px;height:64px;border-radius:18px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:1.9rem;border:1px solid var(--accent-s)">📝</div><div><h2>Your Interview Prep Hub</h2><p style="margin-top:8px">${tc?`You have <strong>${tc}</strong> topic${tc>1?'s':''} and <strong>${tq}</strong> question${tq!==1?'s':''}.`:'No topics yet. Create your first topic to start.'}</p></div><button class="btn btn-primary" onclick="openTopicModal(null)">${ic(P.plus,2.5,14)}${tc?'New Topic':'Create first topic'}</button></div>`;
@@ -1121,9 +1127,6 @@ const sbEls=['sidebar','sidebar-overlay'],openSidebar=()=>sbEls.forEach(i=>$(i).
 $('open-sidebar').addEventListener('click',openSidebar);
 $('close-sidebar').addEventListener('click',closeSidebar);
 $('sidebar-overlay').addEventListener('click',closeSidebar);
-$('nav-dashboard').onclick=()=>{closeSidebar();showDashboard();};
-$('nav-qa').onclick=()=>{closeSidebar();showWelcome();};
-$('nav-dsa').onclick=()=>{closeSidebar();showDSA();};
 $('signout-btn').onclick=async()=>{await sb.auth.signOut();state.user=null;state.topics=[];state.currentTopicId=null;clearAuthFields();showAuthScreen('login');};
 $('theme-toggle').onclick=toggleTheme;
 sb.auth.onAuthStateChange((ev,session)=>{
@@ -1142,7 +1145,7 @@ async function loadDsa(){
   dsa=data||[];sortDsa();return null;
 }
 async function showDashboard(){
-  setAppMode('dashboard');state.currentTopicId=null;renderTopicsList();setCleanUrl(null);
+  state.currentTopicId=null;renderTopicsList();setCleanUrl(null);
   $('header-title').textContent='Dashboard';$('header-actions').innerHTML='';
   const tc=state.topics.length,tq=state.topics.reduce((a,t)=>a+(t.questions?.[0]?.count??0),0);
   const card=(icon,title,desc,stat,fn)=>`<button class="dash-card" onclick="${fn}"><div class="dash-icon">${icon}</div><h3>${title}</h3><p>${desc}</p><span class="badge badge-blue">${stat}</span></button>`;
@@ -1152,7 +1155,7 @@ async function showDashboard(){
   if(el)el.textContent=err?'Setup needed':`${dsa.length} problem${dsa.length!==1?'s':''} · ${dsa.filter(q=>q.next_review&&q.next_review<=today()).length} due`;
 }
 async function showDSA(){
-  setAppMode('dsa');state.currentTopicId=null;renderTopicsList();setCleanUrl(null);
+  state.currentTopicId=null;renderTopicsList();setCleanUrl(null);
   $('header-title').textContent='Practice DSA';
   const ha=$('header-actions');ha.innerHTML='';
   const b=document.createElement('button');b.className='btn btn-primary btn-sm';b.innerHTML=ic(P.plus,2.5,14)+' Add Problem';b.onclick=()=>openDsaModal();ha.appendChild(b);
@@ -1170,7 +1173,7 @@ function renderDsa(){
     const n=q.next_review?Math.round((new Date(q.next_review)-new Date(t))/864e5):null;
     const lbl=n===null?'No date':n<0?`Overdue ${-n}d`:n===0?'Today':n===1?'Tomorrow':`In ${n}d`;
     const name=/^https?:\/\//i.test(q.link||'')?`<a href="${escAttr(q.link)}" target="_blank" rel="noopener noreferrer">${esc(q.name)}</a>`:esc(q.name);
-    return `<div class="dsa-row" data-id="${q.id}"><div class="dsa-main"><div class="dsa-name">${name}</div><div class="dsa-meta">${q.topic?`<span class="badge badge-blue">${esc(q.topic)}</span>`:''}<span class="badge dsa-diff-${esc(q.difficulty)}">${esc(q.difficulty)}</span><span class="dsa-attempts">${q.attempts} attempt${q.attempts!==1?'s':''}${q.last_practiced?` · last ${q.last_practiced}`:''}</span></div>${q.notes?`<div class="dsa-notes">${esc(q.notes)}</div>`:''}</div><div class="dsa-conf">${[1,2,3,4,5].map(i=>`<button class="dsa-dot${i<=q.confidence?' on':''}" data-c="${i}" title="Confidence ${i}/5"></button>`).join('')}</div><div class="dsa-next${n===0?' today':n<0&&n!==null?' over':''}" title="${q.next_review||''}">${lbl}</div><div class="dsa-actions"><button class="btn-icon" data-act="done" title="Mark practised (reschedules by confidence)">${ic(P.check,2.5)}</button><button class="btn-icon" data-act="edit" title="Edit">${ic(P.edit)}</button><button class="btn-icon" data-act="del" title="Delete">${ic(TR('<path d="M10 11v6M14 11v6"/>'))}</button></div></div>`;
+    return `<div class="dsa-row" data-id="${q.id}"><div class="dsa-main"><div class="dsa-name">${name}</div><div class="dsa-meta">${q.topic?`<span class="badge badge-blue">${esc(q.topic)}</span>`:''}<span class="badge dsa-diff-${esc(q.difficulty)}">${esc(q.difficulty)}</span><span class="dsa-attempts">${q.attempts} attempt${q.attempts!==1?'s':''}${q.last_practiced?` · last ${q.last_practiced}`:''}</span></div>${q.notes?`<div class="dsa-notes">${esc(q.notes)}</div>`:''}</div><div class="dsa-conf">${[1,2,3,4,5].map(i=>`<button class="dsa-dot${i<=q.confidence?' on':''}" data-c="${i}" title="Confidence ${i}/5"></button>`).join('')}</div><div class="dsa-next${n===0?' today':n<0&&n!==null?' over':''}" title="${q.next_review||''}">${lbl}</div><div class="dsa-actions"><button class="btn-icon" data-act="ask" title="Ask AI">${ic(SPARK)}</button><button class="btn-icon" data-act="done" title="Mark practised (reschedules by confidence)">${ic(P.check,2.5)}</button><button class="btn-icon" data-act="edit" title="Edit">${ic(P.edit)}</button><button class="btn-icon" data-act="del" title="Delete">${ic(TR('<path d="M10 11v6M14 11v6"/>'))}</button></div></div>`;
   };
   root.innerHTML=!dsa.length
     ?`<div class="empty-state">${ic('<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',1.2,48)}<h2>No problems yet</h2><p>Add the problems you practise to track confidence and revision dates.</p><button class="btn btn-primary" onclick="openDsaModal()">${ic(P.plus,2.5,14)} Add first problem</button></div>`
@@ -1188,6 +1191,7 @@ async function dsaAction(e){
   const id=b.closest('.dsa-row').dataset.id,q=dsa.find(x=>x.id===id);
   if(b.classList.contains('dsa-dot'))return dsaUpdate(id,{confidence:+b.dataset.c});
   if(b.dataset.act==='edit')return openDsaModal(q);
+  if(b.dataset.act==='ask')return openAskAI('d',id);
   if(b.dataset.act==='done'){const next=plusDays(DSA_GAP[q.confidence]);logPractice(id);return dsaUpdate(id,{attempts:q.attempts+1,last_practiced:today(),next_review:next},`Practised! Next: ${next}`);}
   if(!await showConfirm('Delete problem?','This cannot be undone.'))return;
   const{error}=await sb.from('dsa_questions').delete().eq('id',id).eq('user_id',state.user.id);
@@ -1242,6 +1246,73 @@ async function renderDsaInsights(){
   el.innerHTML=`<div class="ins-grid"><div class="ins-card ins-wide"><h4>Practice streak</h4><div class="ins-stats"><div><b>${cur}</b><span>day streak</span></div><div><b>${best}</b><span>longest streak</span></div><div><b>${days.size}</b><span>days practised</span></div></div><div class="hm-wrap"><div class="hm">${cells}</div></div>${error?'<p class="ins-note">Run the dsa_logs SQL to track your full practice history.</p>':''}</div><div class="ins-card"><h4>Weakest topics</h4>${weak}</div><div class="ins-card"><h4>Difficulty split</h4><div class="ins-split">${dif.map(([k,c,n])=>`<div style="width:${n/dsa.length*100}%;background:var(${c})" title="${k}: ${n}"></div>`).join('')}</div><div class="ins-legend">${dif.map(([k,c,n])=>`<span><i style="background:var(${c})"></i>${k} ${n}</span>`).join('')}</div></div></div>`;
   const w=el.querySelector('.hm-wrap');w.scrollLeft=w.scrollWidth;
 }
+const SPARK='<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>';
+let aiCtx='',aiMsgs=[];
+function openAskAI(kind,id){
+  const isQ=kind==='q',q=(isQ?state.questions:dsa).find(x=>x.id===id);if(!q)return;
+  aiMsgs=[];
+  aiCtx=isQ?`Interview question: ${q.question}\n\nSaved answer (Markdown):\n${q.answer||'(no answer saved yet)'}`
+    :`DSA problem: ${q.name}\nLink: ${q.link||'n/a'}\nTopic: ${q.topic||'n/a'}\nDifficulty: ${q.difficulty}\nLearner's notes: ${q.notes||'none'}`;
+  $('ai-title').textContent=isQ?q.question:q.name;
+  $('ai-chips').innerHTML=(isQ?['Explain this simply','Give a real-world example','What follow-up questions might be asked?','Common mistakes?']
+    :['Give me a hint','Explain the approach','Time & space complexity?','Which pattern is this?']).map(c=>`<button class="ai-chip">${esc(c)}</button>`).join('');
+  $('ai-log').innerHTML=`<div class="ai-hint">Ask anything about this ${isQ?'answer':'problem'}.</div>`;
+  show('ai-modal');setTimeout(()=>$('ai-input').focus(),50);
+}
+async function sendAI(text){
+  text=text.trim();if(!text||$('ai-send').disabled)return;
+  const log=$('ai-log'),inp=$('ai-input'),btn=$('ai-send');
+  if(!aiMsgs.length)log.innerHTML='';
+  const add=(cls,html)=>{const d=document.createElement('div');d.className='ai-msg '+cls;d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;};
+  add('user',esc(text));aiMsgs.push({role:'user',content:text});inp.value='';btn.disabled=inp.disabled=true;
+  const wait=add('bot',`${spin(14)} Thinking…`);
+  const{data,error}=await sb.functions.invoke('ask-ai',{body:{messages:aiMsgs,context:aiCtx}});
+  btn.disabled=inp.disabled=false;inp.focus();
+  if(error||!data?.reply){
+    let m=data?.error||'AI is unavailable right now.';
+    if(error?.context?.json){try{m=(await error.context.json()).error||m;}catch{}}
+    wait.className='ai-msg err';wait.textContent=m;aiMsgs.pop();return;
+  }
+  aiMsgs.push({role:'assistant',content:data.reply});
+  wait.className='ai-msg bot md-body';wait.innerHTML=DOMPurify.sanitize(marked.parse(data.reply));
+  wait.querySelectorAll('pre').forEach(enhanceCodeBlock);log.scrollTop=log.scrollHeight;
+}
+$('ai-send').onclick=()=>sendAI($('ai-input').value);
+$('ai-input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendAI($('ai-input').value);}});
+$('ai-chips').onclick=e=>{const b=e.target.closest('.ai-chip');if(b)sendAI(b.textContent);};
+$('ai-close').onclick=()=>hide('ai-modal');
+const PEOPLE='<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>';
+const ownerId=tid=>(state.topics.find(t=>t.id===tid)||{}).user_id||state.user.id;
+let peopleTopic=null;
+async function openPeopleModal(topic){
+  peopleTopic=topic;$('people-topic').textContent=`Topic: ${topic.name}`;$('people-email').value='';
+  show('people-modal');await refreshShares();
+}
+async function refreshShares(){
+  const el=$('people-list'),{data,error}=await sb.from('topic_shares').select('id,shared_with_email,permission').eq('topic_id',peopleTopic.id).order('created_at');
+  if(error){el.innerHTML=`<div class="ins-note">Sharing isn't set up yet: ${esc(error.message)}</div>`;return;}
+  el.innerHTML=data.length?data.map(r=>`<div class="ppl-row" data-id="${r.id}"><span class="ppl-mail" title="${escAttr(r.shared_with_email)}">${esc(r.shared_with_email)}</span><select class="input ppl-perm">${['view','edit'].map(p=>`<option value="${p}"${p===r.permission?' selected':''}>Can ${p}</option>`).join('')}</select><button class="btn-icon" title="Remove access">${ic('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>')}</button></div>`).join(''):`<div class="ins-note">Not shared with anyone yet.</div>`;
+}
+$('people-list').addEventListener('change',async e=>{
+  const r=e.target.closest('.ppl-row');if(!r||!e.target.matches('.ppl-perm'))return;
+  const{error}=await sb.from('topic_shares').update({permission:e.target.value}).eq('id',r.dataset.id);
+  if(error)toast('Update failed','err');else toast('Permission updated');
+});
+$('people-list').addEventListener('click',async e=>{
+  const b=e.target.closest('.btn-icon'),r=b&&b.closest('.ppl-row');if(!r)return;
+  const{error}=await sb.from('topic_shares').delete().eq('id',r.dataset.id);
+  if(error)return toast('Failed to remove','err');
+  toast('Access removed');refreshShares();
+});
+$('people-add').onclick=async()=>{
+  const email=$('people-email').value.trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Enter a valid email','err');
+  if(email===(state.user.email||'').toLowerCase())return toast("That's your own email",'err');
+  const{error}=await sb.from('topic_shares').insert({topic_id:peopleTopic.id,owner_id:state.user.id,owner_email:state.user.email,shared_with_email:email,permission:$('people-perm').value});
+  if(error)return toast(error.code==='23505'?'Already shared with this email':error.message,'err');
+  $('people-email').value='';toast('Shared with '+email);refreshShares();
+};
+$('people-close').onclick=()=>hide('people-modal');
 const logo=document.querySelector('.logo');logo.title='Dashboard';logo.onclick=()=>{closeSidebar();showDashboard();};
 boot();
 </script>
