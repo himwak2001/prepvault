@@ -522,9 +522,31 @@ body.public-mode #sidebar{display:none;}
 .ai-compose{display:flex;gap:8px;align-items:flex-end}.ai-compose textarea{flex:1;resize:none;max-height:120px}
 .ai-note{font-size:.7rem;color:var(--text-3)}
 .ti-group{padding:14px 12px 4px;font-size:.66rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text-3)}
-.ppl-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)}
+.ppl-modal{max-width:500px;padding:20px 22px;gap:14px}
+.ppl-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ppl-sub{font-size:.8rem;color:var(--text-2);margin-top:2px}
+.ppl-invite{display:flex;align-items:flex-end;gap:8px}
+.ppl-invite label{margin-bottom:0;font-size:.74rem}
+.ppl-invite .input{height:38px;padding:0 10px;font-size:.84rem}
+.ppl-user-field{flex:1;min-width:0}
+.ppl-perm-field{flex:0 0 112px}
+.ppl-share-btn{height:38px;padding:0 18px;flex-shrink:0;width:auto;justify-content:center}
+.ppl-hint{font-size:.74rem;color:var(--text-3);line-height:1.45;margin-top:-6px}
+.ppl-section{border-top:1px solid var(--border-subtle);padding-top:12px;display:flex;flex-direction:column;gap:6px}
+.ppl-section-lbl{font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.ppl-list{max-height:190px;overflow-y:auto;display:flex;flex-direction:column}
+.ppl-row{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--border-subtle)}
+.ppl-row:last-child{border-bottom:none;padding-bottom:0}
+.ppl-avatar{width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:.72rem;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .ppl-mail{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.84rem}
-.ppl-row .input.ppl-perm{width:auto;padding:4px 8px;font-size:.78rem}
+.ppl-row .input.ppl-perm{width:auto;padding:4px 8px;font-size:.76rem}
+.ppl-empty{font-size:.8rem;color:var(--text-3);padding:4px 0}
+.ppl-footer{display:flex;justify-content:flex-end;border-top:1px solid var(--border-subtle);padding-top:12px}
+@media(max-width:520px){
+  .ppl-invite{flex-wrap:wrap}
+  .ppl-user-field{flex:1 1 100%}
+  .ppl-perm-field{flex:1}
+}
 </style>
 </head>
 <body>
@@ -620,13 +642,41 @@ body.public-mode #sidebar{display:none;}
 <div class="ai-ctx" id="ai-title"></div><div class="ai-log" id="ai-log"></div><div class="ai-chips" id="ai-chips"></div>
 <div class="ai-compose"><textarea class="input" id="ai-input" rows="1" placeholder="Ask a follow-up… (Enter to send)"></textarea><button class="btn btn-primary" id="ai-send">Send</button></div>
 <p class="ai-note">AI can make mistakes — verify important details.</p></div></div>
-<div id="people-modal" class="modal-backdrop hidden"><div class="modal"><div class="modal-title">Share access</div>
-<p id="people-topic" style="font-size:.84rem;color:var(--text-2);margin-bottom:14px"></p>
-<div class="dsa-two"><div class="field" style="flex:2"><label>Signed-up user</label><select class="input" id="people-email"><option value="">Loading users…</option></select></div><div class="field"><label>Permission</label><select class="input" id="people-perm"><option value="view">Can view</option><option value="edit">Can edit</option></select></div></div>
-<button class="btn btn-primary btn-sm" id="people-add">Share</button>
-<p class="ins-note">Only users who have signed up in PrepVault appear above. They'll see this topic under "Shared with me". "Can edit" lets them add, edit and delete questions and sections, but not rename, delete or share the topic.</p>
-<div id="people-list" style="margin-top:14px"></div>
-<div class="flex gap-2 justify-between" style="margin-top:14px"><span></span><button class="btn btn-ghost" id="people-close">Done</button></div></div></div>
+<div id="people-modal" class="modal-backdrop hidden">
+  <div class="modal ppl-modal">
+    <div class="ppl-head">
+      <div>
+        <div class="modal-title">Share access</div>
+        <p id="people-topic" class="ppl-sub"></p>
+      </div>
+      <button type="button" class="btn-icon" id="people-x" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="ppl-invite">
+      <div class="field ppl-user-field">
+        <label for="people-email">Signed-up user</label>
+        <select class="input" id="people-email"><option value="">Loading users…</option></select>
+      </div>
+      <div class="field ppl-perm-field">
+        <label for="people-perm">Access</label>
+        <select class="input" id="people-perm">
+          <option value="view">Can view</option>
+          <option value="edit">Can edit</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-primary ppl-share-btn" id="people-add">Share</button>
+    </div>
+    <p class="ppl-hint">Appears under <strong>Shared with me</strong>. Editors can manage questions and sections, not topic settings.</p>
+    <div class="ppl-section">
+      <div class="ppl-section-lbl">People with access</div>
+      <div id="people-list" class="ppl-list"></div>
+    </div>
+    <div class="ppl-footer">
+      <button type="button" class="btn btn-ghost btn-sm" id="people-close">Done</button>
+    </div>
+  </div>
+</div>
 <script>
 const SUPABASE_URL=window.ENV_SUPABASE_URL||'YOUR_SUPABASE_URL',SUPABASE_ANON=window.ENV_SUPABASE_ANON||'YOUR_SUPABASE_ANON_KEY';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON);
@@ -1326,7 +1376,7 @@ async function openPeopleModal(topic){
   const[shares,usersRes]=await Promise.all([refreshShares(),sb.from('profiles').select('id,email,full_name').order('email')]);
   if(usersRes.error){
     sel.innerHTML='<option value="">User directory not set up</option>';
-    $('people-list').insertAdjacentHTML('afterbegin',`<div class="ins-note" style="color:var(--red);margin-bottom:8px">Run the profiles SQL in Supabase to load signed-up users (${esc(usersRes.error.message)}).</div>`);
+    $('people-list').insertAdjacentHTML('afterbegin',`<div class="ppl-empty" style="color:var(--red)">Run the profiles SQL in Supabase to load signed-up users (${esc(usersRes.error.message)}).</div>`);
     return;
   }
   registeredUsers=(usersRes.data||[]).filter(u=>u.id!==state.user.id&&(u.email||'').toLowerCase()!==(state.user.email||'').toLowerCase());
@@ -1350,8 +1400,8 @@ function populatePeopleDropdown(shares=[]){
 }
 async function refreshShares(){
   const el=$('people-list'),{data,error}=await sb.from('topic_shares').select('id,shared_with_email,permission').eq('topic_id',peopleTopic.id).order('created_at');
-  if(error){el.innerHTML=`<div class="ins-note">Sharing isn't set up yet: ${esc(error.message)}</div>`;return[];}
-  el.innerHTML=data.length?data.map(r=>`<div class="ppl-row" data-id="${r.id}"><span class="ppl-mail" title="${escAttr(r.shared_with_email)}">${esc(r.shared_with_email)}</span><select class="input ppl-perm">${['view','edit'].map(p=>`<option value="${p}"${p===r.permission?' selected':''}>Can ${p}</option>`).join('')}</select><button class="btn-icon" title="Remove access">${ic('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>')}</button></div>`).join(''):`<div class="ins-note">Not shared with anyone yet.</div>`;
+  if(error){el.innerHTML=`<div class="ppl-empty">Sharing isn't set up yet: ${esc(error.message)}</div>`;return[];}
+  el.innerHTML=data.length?data.map(r=>`<div class="ppl-row" data-id="${r.id}"><span class="ppl-avatar">${esc((r.shared_with_email||'?')[0].toUpperCase())}</span><span class="ppl-mail" title="${escAttr(r.shared_with_email)}">${esc(r.shared_with_email)}</span><select class="input ppl-perm">${['view','edit'].map(p=>`<option value="${p}"${p===r.permission?' selected':''}>Can ${p}</option>`).join('')}</select><button class="btn-icon" title="Remove access">${ic('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>')}</button></div>`).join(''):`<div class="ppl-empty">Not shared with anyone yet.</div>`;
   return data;
 }
 $('people-list').addEventListener('change',async e=>{
@@ -1376,7 +1426,7 @@ $('people-add').onclick=async()=>{
   if(error)return toast(error.code==='23505'?'Already shared with this user':error.message,'err');
   toast('Shared with '+email);const shares=await refreshShares();populatePeopleDropdown(shares);
 };
-$('people-close').onclick=()=>hide('people-modal');
+$('people-close').onclick=$('people-x').onclick=()=>hide('people-modal');
 const logo=document.querySelector('.logo');logo.title='Dashboard';logo.onclick=()=>{closeSidebar();showDashboard();};
 boot();
 </script>
