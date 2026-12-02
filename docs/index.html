@@ -147,6 +147,15 @@ to{opacity:1;transform:none;}
   font-size:.9rem;flex-shrink:0;
 }
 #close-sidebar{display:none;}
+.sidebar-nav{padding:4px 10px 8px;display:flex;flex-direction:column;gap:2px;}
+.sidebar-nav.in-qa{border-bottom:1px solid var(--border);margin-bottom:8px;padding-bottom:10px;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--radius-pill);cursor:pointer;
+  color:var(--text-2);font-size:.86rem;font-weight:500;transition:background .14s,color .14s;
+}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{background:var(--accent-s);color:var(--accent-text);font-weight:600;}
+.sidebar-spacer{flex:1;}
 .sidebar-search{padding:6px 14px 12px;position:relative;}
 .sidebar-search input{
   width:100%;padding:8px 28px 8px 36px;border:1px solid transparent;border-radius:var(--radius-pill);background:var(--surface);font-size:.83rem;color:var(--text);
@@ -533,8 +542,14 @@ body.public-mode #sidebar{display:none;}
   <div id="sidebar-overlay"></div>
   <nav id="sidebar">
     <div class="sidebar-header"><div class="logo"><div class="logo-mark">P</div><span>PrepVault</span></div><button class="btn-icon" id="close-sidebar" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
-    <div class="sidebar-search"><div class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div><input type="search" id="search-input" placeholder="Search questions…" autocomplete="off"><span class="search-kbd">/</span></div>
-    <div class="sidebar-topics" id="sidebar-topics"><div class="sidebar-section-label">My Topics</div><div id="topics-list"><div class="loading-center" style="padding:24px"><div class="spinner"></div></div></div><button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:10px" id="new-topic-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg> New Topic </button></div>
+    <div class="sidebar-nav" id="sidebar-nav">
+      <div class="nav-item active" data-nav="dashboard" id="nav-dashboard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Dashboard</span></div>
+      <div class="nav-item" data-nav="qa" id="nav-qa"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Interview Q&amp;A</span></div>
+      <div class="nav-item" data-nav="dsa" id="nav-dsa"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Practice DSA</span></div>
+    </div>
+    <div class="sidebar-search hidden" id="sidebar-search"><div class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div><input type="search" id="search-input" placeholder="Search questions…" autocomplete="off"><span class="search-kbd">/</span></div>
+    <div class="sidebar-topics hidden" id="sidebar-topics"><div class="sidebar-section-label">My Topics</div><div id="topics-list"><div class="loading-center" style="padding:24px"><div class="spinner"></div></div></div><button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:10px" id="new-topic-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg> New Topic </button></div>
+    <div class="sidebar-spacer" id="sidebar-spacer"></div>
     <div class="sidebar-footer"><div class="user-avatar" id="user-avatar">?</div><div class="user-email truncate" id="user-email"></div><div class="flex gap-1"><button class="btn-icon" id="shortcuts-btn" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 16h8"/></svg></button><button class="btn-icon" id="theme-toggle" title="Cycle theme (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></button><button class="btn-icon" id="signout-btn" title="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button></div></div>
   </nav>
   <div id="main">
@@ -596,7 +611,7 @@ body.public-mode #sidebar{display:none;}
 </div>
 <div id="dsa-modal" class="modal-backdrop hidden"><div class="modal"><div class="modal-title" id="dsa-modal-title">Add Problem</div>
 <div class="field"><label>Problem name</label><input class="input" id="dsa-name" type="text" placeholder="e.g. Two Sum"></div>
-<div class="field"><label>Link <span style="color:var(--text-3);font-weight:400">(optional)</span></label><input class="input" id="dsa-link" type="url" placeholder="https://leetcode.com/problems/two-sum"></div>
+<div class="field"><label>Link <span style="color:var(--text-3);font-weight:400">(optional)</span></label><input class="input" id="dsa-link" type="url" placeholder="[https://leetcode.com/problems/two-sum](https://leetcode.com/problems/two-sum)"></div>
 <div class="dsa-two"><div class="field"><label>Topic / pattern</label><input class="input" id="dsa-topic" list="dsa-topics" placeholder="e.g. Arrays, DP"><datalist id="dsa-topics"></datalist></div><div class="field"><label>Difficulty</label><select class="input" id="dsa-diff"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></div></div>
 <div class="dsa-two"><div class="field"><label>Confidence</label><select class="input" id="dsa-conf"><option value="1">1 – Couldn't solve</option><option value="2">2 – Needed hints</option><option value="3" selected>3 – Okay</option><option value="4">4 – Comfortable</option><option value="5">5 – Mastered</option></select></div><div class="field"><label>Next practice</label><input class="input" id="dsa-next" type="date"></div></div>
 <div class="field"><label>Notes <span style="color:var(--text-3);font-weight:400">(optional)</span></label><textarea class="input" id="dsa-notes" rows="3" placeholder="Approach, edge cases, mistakes…"></textarea></div>
@@ -607,9 +622,9 @@ body.public-mode #sidebar{display:none;}
 <p class="ai-note">AI can make mistakes — verify important details.</p></div></div>
 <div id="people-modal" class="modal-backdrop hidden"><div class="modal"><div class="modal-title">Share access</div>
 <p id="people-topic" style="font-size:.84rem;color:var(--text-2);margin-bottom:14px"></p>
-<div class="dsa-two"><div class="field" style="flex:2"><label>Email</label><input class="input" id="people-email" type="email" placeholder="friend@example.com"></div><div class="field"><label>Permission</label><select class="input" id="people-perm"><option value="view">Can view</option><option value="edit">Can edit</option></select></div></div>
+<div class="dsa-two"><div class="field" style="flex:2"><label>Signed-up user</label><select class="input" id="people-email"><option value="">Loading users…</option></select></div><div class="field"><label>Permission</label><select class="input" id="people-perm"><option value="view">Can view</option><option value="edit">Can edit</option></select></div></div>
 <button class="btn btn-primary btn-sm" id="people-add">Share</button>
-<p class="ins-note">They'll see this topic under "Shared with me" when signed in with that email. "Can edit" lets them add, edit and delete questions and sections, but not rename, delete or share the topic.</p>
+<p class="ins-note">Only users who have signed up in PrepVault appear above. They'll see this topic under "Shared with me". "Can edit" lets them add, edit and delete questions and sections, but not rename, delete or share the topic.</p>
 <div id="people-list" style="margin-top:14px"></div>
 <div class="flex gap-2 justify-between" style="margin-top:14px"><span></span><button class="btn btn-ghost" id="people-close">Done</button></div></div></div>
 <script>
@@ -641,9 +656,20 @@ const fetchTopicData=id=>Promise.all([sb.from('sections').select('*').eq('topic_
 const clearAuthFields=()=>['auth-email','auth-password','auth-name','auth-confirm'].forEach(i=>$(i).value='');
 
 // ── STATE ─────────────────────────────────────────────────
-const state={user:null,topics:[],sections:[],questions:[],currentTopicId:null,editingQId:null,editingTopicId:null,editingSectionId:null,movingQId:null,publicMode:false,
+const state={user:null,mode:'dashboard',topics:[],sections:[],questions:[],currentTopicId:null,editingQId:null,editingTopicId:null,editingSectionId:null,movingQId:null,publicMode:false,
   theme:localStorage.getItem('pv-theme')||'auto',expandedSections:new Set(),progress:(()=>{try{return JSON.parse(localStorage.getItem('pv-progress')||'{}');}catch{return {};}})(),
   statusFilter:'all',zenMode:false,focusedCardId:null};
+
+function setAppMode(mode){
+  state.mode=mode;
+  const isQA=mode==='qa';
+  $('sidebar-search')?.classList.toggle('hidden',!isQA);
+  $('sidebar-topics')?.classList.toggle('hidden',!isQA);
+  $('sidebar-spacer')?.classList.toggle('hidden',isQA);
+  $('sidebar-nav')?.classList.toggle('in-qa',isQA);
+  $$('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.nav===mode));
+  if(!isQA&&$('search-input')){$('search-input').value='';renderTopicsList();}
+}
 
 // ── THEME (Auto → Light → Warm Sepia → Soft Dark) ─────────
 const THEME_META={
@@ -802,12 +828,13 @@ $('auth-submit').onclick=async()=>{
 };
 
 // ── APP INIT & TOPICS ─────────────────────────────────────
+const syncOwnProfile=()=>{if(!state.user?.email)return;sb.from('profiles').upsert({id:state.user.id,email:state.user.email.toLowerCase(),full_name:state.user.user_metadata?.full_name||null},{onConflict:'id'}).then(()=>{},()=>{});};
 async function showApp(){
   hide('auth-screen');show('app');
   const u=state.user;
   $('user-email').textContent=u.email||'';
   $('user-avatar').textContent=(u.user_metadata?.full_name||u.email||'U')[0].toUpperCase();
-  applyTheme();await loadTopics();showDashboard();
+  syncOwnProfile();applyTheme();await loadTopics();showDashboard();
 }
 async function loadTopics(){
   const[own,sh]=await Promise.all([sb.from('topics').select('*,questions(count)').eq('user_id',state.user.id).order('created_at'),
@@ -826,6 +853,7 @@ function renderTopicsList(filter=''){
 function saveExpandedState(){$$('.section-block').forEach(b=>state.expandedSections[b.classList.contains('collapsed')?'delete':'add'](b.dataset.sectionId));}
 
 async function loadTopic(id){
+  setAppMode('qa');
   if(id!==state.currentTopicId){state.expandedSections.clear();state.statusFilter='all';state.focusedCardId=null;}
   state.currentTopicId=id;renderTopicsList();
   const topic=state.topics.find(t=>t.id===id);if(!topic)return;
@@ -918,7 +946,7 @@ document.addEventListener('keydown',async e=>{
     return;
   }
   if(typing||anyModalOpen()||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(k==='/'){e.preventDefault();if(state.zenMode)toggleZenMode(false);openSidebar();const s=$('search-input');s.focus();s.select();return;}
+  if(k==='/'){if(state.mode!=='qa'||state.publicMode)return;e.preventDefault();if(state.zenMode)toggleZenMode(false);openSidebar();const s=$('search-input');s.focus();s.select();return;}
   if(k==='?'){e.preventDefault();show('shortcuts-modal');return;}
   if(K==='f'){e.preventDefault();toggleZenMode();return;}
   if(K==='t'){e.preventDefault();toggleTheme();return;}
@@ -1093,6 +1121,7 @@ const showShareModal=t=>{$('share-url').value=`${location.origin}${location.path
 $('copy-share-url').onclick=()=>navigator.clipboard.writeText($('share-url').value).then(()=>toast('Link copied!'));
 $('share-close').onclick=()=>hide('share-modal');
 function showWelcome(){
+  setAppMode('qa');state.currentTopicId=null;renderTopicsList();
   $('header-title').textContent='PrepVault';$('header-actions').innerHTML='';setCleanUrl(null);
   const tc=state.topics.length,tq=state.topics.reduce((a,t)=>a+(t.questions?.[0]?.count??0),0);
   $('content').innerHTML=`<div class="empty-state" style="gap:20px"><div style="width:64px;height:64px;border-radius:18px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:1.9rem;border:1px solid var(--accent-s)">📝</div><div><h2>Your Interview Prep Hub</h2><p style="margin-top:8px">${tc?`You have <strong>${tc}</strong> topic${tc>1?'s':''} and <strong>${tq}</strong> question${tq!==1?'s':''}.`:'No topics yet. Create your first topic to start.'}</p></div><button class="btn btn-primary" onclick="openTopicModal(null)">${ic(P.plus,2.5,14)}${tc?'New Topic':'Create first topic'}</button></div>`;
@@ -1106,7 +1135,9 @@ $('search-input').addEventListener('input',e=>{
   searchTimer=setTimeout(()=>doSearch(q),300);
 });
 async function doSearch(q){
-  const{data}=await sb.from('questions').select('id,question,topic_id,topics(name)').eq('user_id',state.user.id).ilike('question',`%${q}%`).limit(30),el=$('topics-list');
+  const el=$('topics-list'),tids=state.topics.map(t=>t.id);
+  if(!tids.length){el.innerHTML=`<div style="padding:12px 12px;font-size:.82rem;color:var(--text-3)">No results for "${esc(q)}"</div>`;return;}
+  const{data}=await sb.from('questions').select('id,question,topic_id,topics(name)').in('topic_id',tids).ilike('question',`%${q}%`).limit(30);
   if(!data?.length){el.innerHTML=`<div style="padding:12px 12px;font-size:.82rem;color:var(--text-3)">No results for "${esc(q)}"</div>`;return;}
   el.innerHTML=data.map(r=>`<div class="search-result-q" data-qid="${r.id}" data-tid="${r.topic_id}"><div class="srq-topic">${esc(r.topics?.name||'')}</div><div class="srq-text">${DOMPurify.sanitize(marked.parseInline(r.question||''))}</div></div>`).join('');
   $$('.search-result-q',el).forEach(item=>item.addEventListener('click',async()=>{
@@ -1127,6 +1158,9 @@ const sbEls=['sidebar','sidebar-overlay'],openSidebar=()=>sbEls.forEach(i=>$(i).
 $('open-sidebar').addEventListener('click',openSidebar);
 $('close-sidebar').addEventListener('click',closeSidebar);
 $('sidebar-overlay').addEventListener('click',closeSidebar);
+$('nav-dashboard').onclick=()=>{closeSidebar();showDashboard();};
+$('nav-qa').onclick=()=>{closeSidebar();showWelcome();};
+$('nav-dsa').onclick=()=>{closeSidebar();showDSA();};
 $('signout-btn').onclick=async()=>{await sb.auth.signOut();state.user=null;state.topics=[];state.currentTopicId=null;clearAuthFields();showAuthScreen('login');};
 $('theme-toggle').onclick=toggleTheme;
 sb.auth.onAuthStateChange((ev,session)=>{
@@ -1145,7 +1179,7 @@ async function loadDsa(){
   dsa=data||[];sortDsa();return null;
 }
 async function showDashboard(){
-  state.currentTopicId=null;renderTopicsList();setCleanUrl(null);
+  setAppMode('dashboard');state.currentTopicId=null;renderTopicsList();setCleanUrl(null);
   $('header-title').textContent='Dashboard';$('header-actions').innerHTML='';
   const tc=state.topics.length,tq=state.topics.reduce((a,t)=>a+(t.questions?.[0]?.count??0),0);
   const card=(icon,title,desc,stat,fn)=>`<button class="dash-card" onclick="${fn}"><div class="dash-icon">${icon}</div><h3>${title}</h3><p>${desc}</p><span class="badge badge-blue">${stat}</span></button>`;
@@ -1155,7 +1189,7 @@ async function showDashboard(){
   if(el)el.textContent=err?'Setup needed':`${dsa.length} problem${dsa.length!==1?'s':''} · ${dsa.filter(q=>q.next_review&&q.next_review<=today()).length} due`;
 }
 async function showDSA(){
-  state.currentTopicId=null;renderTopicsList();setCleanUrl(null);
+  setAppMode('dsa');state.currentTopicId=null;renderTopicsList();setCleanUrl(null);
   $('header-title').textContent='Practice DSA';
   const ha=$('header-actions');ha.innerHTML='';
   const b=document.createElement('button');b.className='btn btn-primary btn-sm';b.innerHTML=ic(P.plus,2.5,14)+' Add Problem';b.onclick=()=>openDsaModal();ha.appendChild(b);
@@ -1283,15 +1317,42 @@ $('ai-chips').onclick=e=>{const b=e.target.closest('.ai-chip');if(b)sendAI(b.tex
 $('ai-close').onclick=()=>hide('ai-modal');
 const PEOPLE='<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>';
 const ownerId=tid=>(state.topics.find(t=>t.id===tid)||{}).user_id||state.user.id;
-let peopleTopic=null;
+let peopleTopic=null,registeredUsers=[];
 async function openPeopleModal(topic){
-  peopleTopic=topic;$('people-topic').textContent=`Topic: ${topic.name}`;$('people-email').value='';
-  show('people-modal');await refreshShares();
+  peopleTopic=topic;$('people-topic').textContent=`Topic: ${topic.name}`;
+  const sel=$('people-email'),btn=$('people-add');
+  sel.innerHTML='<option value="">Loading signed-up users…</option>';sel.disabled=true;btn.disabled=true;
+  show('people-modal');
+  const[shares,usersRes]=await Promise.all([refreshShares(),sb.from('profiles').select('id,email,full_name').order('email')]);
+  if(usersRes.error){
+    sel.innerHTML='<option value="">User directory not set up</option>';
+    $('people-list').insertAdjacentHTML('afterbegin',`<div class="ins-note" style="color:var(--red);margin-bottom:8px">Run the profiles SQL in Supabase to load signed-up users (${esc(usersRes.error.message)}).</div>`);
+    return;
+  }
+  registeredUsers=(usersRes.data||[]).filter(u=>u.id!==state.user.id&&(u.email||'').toLowerCase()!==(state.user.email||'').toLowerCase());
+  populatePeopleDropdown(shares);
+}
+function populatePeopleDropdown(shares=[]){
+  const sel=$('people-email'),btn=$('people-add');
+  const sharedSet=new Set((shares||[]).map(s=>(s.shared_with_email||'').toLowerCase()));
+  const avail=registeredUsers.filter(u=>!sharedSet.has((u.email||'').toLowerCase()));
+  if(!registeredUsers.length){
+    sel.innerHTML='<option value="">No other signed-up users yet</option>';sel.disabled=true;btn.disabled=true;return;
+  }
+  if(!avail.length){
+    sel.innerHTML='<option value="">Already shared with all signed-up users</option>';sel.disabled=true;btn.disabled=true;return;
+  }
+  sel.innerHTML='<option value="">Select a signed-up user…</option>'+avail.map(u=>{
+    const em=(u.email||'').toLowerCase(),lbl=u.full_name?`${u.full_name} (${em})`:em;
+    return `<option value="${escAttr(em)}">${esc(lbl)}</option>`;
+  }).join('');
+  sel.disabled=false;btn.disabled=false;
 }
 async function refreshShares(){
   const el=$('people-list'),{data,error}=await sb.from('topic_shares').select('id,shared_with_email,permission').eq('topic_id',peopleTopic.id).order('created_at');
-  if(error){el.innerHTML=`<div class="ins-note">Sharing isn't set up yet: ${esc(error.message)}</div>`;return;}
+  if(error){el.innerHTML=`<div class="ins-note">Sharing isn't set up yet: ${esc(error.message)}</div>`;return[];}
   el.innerHTML=data.length?data.map(r=>`<div class="ppl-row" data-id="${r.id}"><span class="ppl-mail" title="${escAttr(r.shared_with_email)}">${esc(r.shared_with_email)}</span><select class="input ppl-perm">${['view','edit'].map(p=>`<option value="${p}"${p===r.permission?' selected':''}>Can ${p}</option>`).join('')}</select><button class="btn-icon" title="Remove access">${ic('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>')}</button></div>`).join(''):`<div class="ins-note">Not shared with anyone yet.</div>`;
+  return data;
 }
 $('people-list').addEventListener('change',async e=>{
   const r=e.target.closest('.ppl-row');if(!r||!e.target.matches('.ppl-perm'))return;
@@ -1302,15 +1363,18 @@ $('people-list').addEventListener('click',async e=>{
   const b=e.target.closest('.btn-icon'),r=b&&b.closest('.ppl-row');if(!r)return;
   const{error}=await sb.from('topic_shares').delete().eq('id',r.dataset.id);
   if(error)return toast('Failed to remove','err');
-  toast('Access removed');refreshShares();
+  toast('Access removed');const shares=await refreshShares();populatePeopleDropdown(shares);
 });
 $('people-add').onclick=async()=>{
   const email=$('people-email').value.trim().toLowerCase();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Enter a valid email','err');
+  if(!email)return toast('Select a signed-up user','err');
+  if(!registeredUsers.some(u=>(u.email||'').toLowerCase()===email))return toast('User must be signed up in PrepVault','err');
   if(email===(state.user.email||'').toLowerCase())return toast("That's your own email",'err');
+  const btn=$('people-add');btn.disabled=true;
   const{error}=await sb.from('topic_shares').insert({topic_id:peopleTopic.id,owner_id:state.user.id,owner_email:state.user.email,shared_with_email:email,permission:$('people-perm').value});
-  if(error)return toast(error.code==='23505'?'Already shared with this email':error.message,'err');
-  $('people-email').value='';toast('Shared with '+email);refreshShares();
+  btn.disabled=false;
+  if(error)return toast(error.code==='23505'?'Already shared with this user':error.message,'err');
+  toast('Shared with '+email);const shares=await refreshShares();populatePeopleDropdown(shares);
 };
 $('people-close').onclick=()=>hide('people-modal');
 const logo=document.querySelector('.logo');logo.title='Dashboard';logo.onclick=()=>{closeSidebar();showDashboard();};
