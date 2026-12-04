@@ -601,10 +601,15 @@ $('auth-submit').onclick=async()=>{
 // ── APP INIT, TOPICS & CONTENT ────────────────────────────
 const syncOwnProfile=()=>{if(state.user?.email)sb.from('profiles').upsert({id:state.user.id,email:state.user.email.toLowerCase(),full_name:state.user.user_metadata?.full_name||null},{onConflict:'id'}).then(()=>{},()=>{});};
 async function showApp(){hide('auth-screen');show('app');const u=state.user;$('user-email').textContent=u.email||'';$('user-avatar').textContent=(u.user_metadata?.full_name||u.email||'U')[0].toUpperCase();syncOwnProfile();applyTheme();await loadTopics();showDashboard();}
+const displayName=(fn,em)=>(fn||'').trim()||(em?em.split('@')[0]:'User');
 async function loadTopics(){
   const[own,sh]=await Promise.all([sb.from('topics').select('*,questions(count)').eq('user_id',state.user.id).order('created_at'),sb.from('topic_shares').select('permission,owner_email,topic:topics(*,questions(count))').eq('shared_with_email',(state.user.email||'').toLowerCase())]);
   if(own.error)return toast('Failed to load topics','err');
-  state.topics=[...(own.data||[]),...(sh.data||[]).filter(r=>r.topic&&r.topic.user_id!==state.user.id).map(r=>({...r.topic,_shared:true,_perm:r.permission,_owner:r.owner_email}))];
+  const shRows=(sh.data||[]).filter(r=>r.topic&&r.topic.user_id!==state.user.id);
+  const oIds=[...new Set(shRows.map(r=>r.topic.user_id).filter(Boolean))];
+  const{data:profs}=oIds.length?await sb.from('profiles').select('id,full_name').in('id',oIds):{data:[]};
+  const ownerMap=new Map((profs||[]).map(p=>[p.id,p.full_name]));
+  state.topics=[...(own.data||[]),...shRows.map(r=>({...r.topic,_shared:true,_perm:r.permission,_owner:displayName(ownerMap.get(r.topic.user_id),r.owner_email)}))];
   renderTopicsList();
 }
 function renderTopicsList(filter=''){
@@ -1088,34 +1093,43 @@ $('ai-send').onclick=()=>sendAI($('ai-input').value);$('ai-input').addEventListe
 $('ai-chips').onclick=e=>{const b=e.target.closest('.ai-chip');if(b)sendAI(b.textContent);};$('ai-close').onclick=()=>hide('ai-modal');
 
 const PEOPLE='<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>';
-const ownerId=tid=>(state.topics.find(t=>t.id===tid)||{}).user_id||state.user.id;let peopleTopic=null,registeredUsers=[];
+const ownerId=tid=>(state.topics.find(t=>t.id===tid)||{}).user_id||state.user.id;let peopleTopic=null,registeredUsers=[],shareNameMap=new Map();
 async function openPeopleModal(topic){
   peopleTopic=topic;$('people-topic').textContent=`Topic: ${topic.name}`;const sel=$('people-email'),btn=$('people-add');
   sel.innerHTML='<option value="">Loading signed-up users…</option>';sel.disabled=true;btn.disabled=true;show('people-modal');
-  const[shares,usersRes]=await Promise.all([refreshShares(),sb.from('profiles').select('id,email,full_name').order('email')]);
+  const[usersRes,shares]=await Promise.all([sb.from('profiles').select('id,email,full_name').order('full_name',{nullsFirst:false}),fetchShares()]);
   if(usersRes.error){sel.innerHTML='<option value="">User directory not set up</option>';$('people-list').insertAdjacentHTML('afterbegin',`<div class="ppl-empty" style="color:var(--red)">Run the profiles SQL in Supabase to load signed-up users (${esc(usersRes.error.message)}).</div>`);return;}
-  registeredUsers=(usersRes.data||[]).filter(u=>u.id!==state.user.id&&(u.email||'').toLowerCase()!==(state.user.email||'').toLowerCase());populatePeopleDropdown(shares);
+  shareNameMap=new Map((usersRes.data||[]).map(u=>[(u.email||'').toLowerCase(),u.full_name]));
+  registeredUsers=(usersRes.data||[]).filter(u=>u.id!==state.user.id&&(u.email||'').toLowerCase()!==(state.user.email||'').toLowerCase())
+    .sort((a,b)=>displayName(a.full_name,a.email).localeCompare(displayName(b.full_name,b.email)));
+  renderShares(shares);populatePeopleDropdown(shares||[]);
 }
 function populatePeopleDropdown(shares=[]){
   const sel=$('people-email'),btn=$('people-add'),sharedSet=new Set((shares||[]).map(s=>(s.shared_with_email||'').toLowerCase())),avail=registeredUsers.filter(u=>!sharedSet.has((u.email||'').toLowerCase()));
   if(!registeredUsers.length||!avail.length){sel.innerHTML=`<option value="">${!registeredUsers.length?'No other signed-up users yet':'Already shared with all signed-up users'}</option>`;sel.disabled=true;btn.disabled=true;return;}
-  sel.innerHTML='<option value="">Select a signed-up user…</option>'+avail.map(u=>{const em=(u.email||'').toLowerCase();return`<option value="${escAttr(em)}">${esc(u.full_name?`${u.full_name} (${em})`:em)}</option>`;}).join('');sel.disabled=false;btn.disabled=false;
+  sel.innerHTML='<option value="">Select a signed-up user…</option>'+avail.map(u=>`<option value="${escAttr(u.id)}">${esc(displayName(u.full_name,u.email))}</option>`).join('');sel.disabled=false;btn.disabled=false;
 }
-async function refreshShares(){
+async function fetchShares(){
   const el=$('people-list'),{data,error}=await sb.from('topic_shares').select('id,shared_with_email,permission').eq('topic_id',peopleTopic.id).order('created_at');
-  if(error){el.innerHTML=`<div class="ppl-empty">Sharing isn't set up yet: ${esc(error.message)}</div>`;return[];}
-  el.innerHTML=data.length?data.map(r=>`<div class="ppl-row" data-id="${r.id}"><span class="ppl-avatar">${esc((r.shared_with_email||'?')[0].toUpperCase())}</span><span class="ppl-mail" title="${escAttr(r.shared_with_email)}">${esc(r.shared_with_email)}</span><select class="input ppl-perm">${['view','edit'].map(p=>`<option value="${p}"${p===r.permission?' selected':''}>Can ${p}</option>`).join('')}</select><button class="btn-icon" title="Remove access">${ic('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>')}</button></div>`).join(''):`<div class="ppl-empty">Not shared with anyone yet.</div>`;
+  if(error){el.innerHTML=`<div class="ppl-empty">Sharing isn't set up yet: ${esc(error.message)}</div>`;return null;}
   return data;
 }
+function renderShares(data){
+  if(!data)return;
+  const el=$('people-list');
+  el.innerHTML=data.length?data.map(r=>{const em=(r.shared_with_email||'').toLowerCase(),nm=displayName(shareNameMap.get(em),em);return`<div class="ppl-row" data-id="${r.id}"><span class="ppl-avatar">${esc(nm[0].toUpperCase())}</span><span class="ppl-mail" title="${escAttr(nm)}">${esc(nm)}</span><select class="input ppl-perm">${['view','edit'].map(p=>`<option value="${p}"${p===r.permission?' selected':''}>Can ${p}</option>`).join('')}</select><button class="btn-icon" title="Remove access">${ic('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>')}</button></div>`;}).join(''):`<div class="ppl-empty">Not shared with anyone yet.</div>`;
+}
+async function refreshShares(){const data=await fetchShares();renderShares(data);return data;}
 $('people-list').addEventListener('change',async e=>{const r=e.target.closest('.ppl-row');if(!r||!e.target.matches('.ppl-perm'))return;const{error}=await sb.from('topic_shares').update({permission:e.target.value}).eq('id',r.dataset.id);toast(error?'Update failed':'Permission updated',error?'err':'ok');});
 $('people-list').addEventListener('click',async e=>{const b=e.target.closest('.btn-icon'),r=b&&b.closest('.ppl-row');if(!r)return;const{error}=await sb.from('topic_shares').delete().eq('id',r.dataset.id);if(error)return toast('Failed to remove','err');toast('Access removed');populatePeopleDropdown(await refreshShares());});
 $('people-add').onclick=async()=>{
-  const email=$('people-email').value.trim().toLowerCase();if(!email)return toast('Select a signed-up user','err');
-  if(!registeredUsers.some(u=>(u.email||'').toLowerCase()===email))return toast('User must be signed up in PrepVault','err');
+  const u=registeredUsers.find(x=>x.id===$('people-email').value),email=(u?.email||'').trim().toLowerCase();
+  if(!email)return toast('Select a signed-up user','err');
   if(email===(state.user.email||'').toLowerCase())return toast("That's your own email",'err');
-  const btn=$('people-add');btn.disabled=true;const{error}=await sb.from('topic_shares').insert({topic_id:peopleTopic.id,owner_id:state.user.id,owner_email:state.user.email,shared_with_email:email,permission:$('people-perm').value});btn.disabled=false;
+  const nm=displayName(u.full_name,email),btn=$('people-add');btn.disabled=true;
+  const{error}=await sb.from('topic_shares').insert({topic_id:peopleTopic.id,owner_id:state.user.id,owner_email:state.user.email,shared_with_email:email,permission:$('people-perm').value});btn.disabled=false;
   if(error)return toast(error.code==='23505'?'Already shared with this user':error.message,'err');
-  toast('Shared with '+email);populatePeopleDropdown(await refreshShares());
+  toast('Shared with '+nm);populatePeopleDropdown(await refreshShares());
 };
 $('people-close').onclick=$('people-x').onclick=()=>hide('people-modal');
 
