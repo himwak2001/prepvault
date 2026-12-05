@@ -967,13 +967,8 @@ label {
 body.zen-mode #sidebar {
   transform: translateX(-100%);
 }
-body.zen-mode #main,
-body.public-mode #main {
+body.zen-mode #main {
   margin-left: 0;
-}
-body.public-mode #zen-toggle,
-body.public-mode #sidebar {
-  display: none;
 }
 .badge {
   display: inline-flex;
@@ -2144,15 +2139,6 @@ body.public-mode #sidebar {
   font-size: 0.73rem;
   font-weight: 600;
   color: var(--text);
-}
-#public-banner {
-  background: var(--accent-s);
-  border-bottom: 1px solid var(--border);
-  padding: 9px 20px;
-  text-align: center;
-  font-size: 0.82rem;
-  color: var(--accent-text);
-  font-weight: 500;
 }
 .search-result-q {
   padding: 8px 10px;

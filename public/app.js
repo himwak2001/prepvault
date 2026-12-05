@@ -54,14 +54,6 @@ const showConfirm = (title, body) =>
     $("confirm-yes").onclick = () => done(true);
     $("confirm-no").onclick = () => done(false);
   });
-const getPublicParam = () =>
-  new URLSearchParams(location.search).get("topic") || null;
-const setCleanUrl = (t) =>
-  history.replaceState(
-    null,
-    "",
-    t ? `${location.pathname}?topic=${t.id}` : location.pathname,
-  );
 const fetchTopicData = (id) =>
   Promise.all([
     sb.from("sections").select("*").eq("topic_id", id).order("sort_order"),
@@ -89,7 +81,6 @@ const state = {
   editingTopicId: null,
   editingSectionId: null,
   movingQId: null,
-  publicMode: false,
   theme: ls("pv-theme") || "auto",
   expandedSections: new Set(),
   progress: (() => {
@@ -296,7 +287,6 @@ matchMedia("(prefers-color-scheme:dark)").addEventListener("change", () => {
 
 // ── ZEN MODE & MASTERY PROGRESS ───────────────────────────
 function toggleZenMode(force) {
-  if (state.publicMode) return;
   state.zenMode = typeof force === "boolean" ? force : !state.zenMode;
   document.body.classList.toggle("zen-mode", state.zenMode);
   const b = $("zen-toggle");
@@ -429,45 +419,14 @@ function enhanceCodeBlock(pre) {
   w.append(h, pre);
 }
 
-// ── BOOT, PUBLIC & AUTH ───────────────────────────────────
+// ── BOOT & AUTH ───────────────────────────────────────────
 async function boot() {
-  const p = getPublicParam();
-  if (p) return bootPublic(p);
   const {
     data: { session },
   } = await sb.auth.getSession();
   if (!session) return showAuthScreen("login");
   state.user = session.user;
   await showApp();
-}
-async function bootPublic(id) {
-  state.publicMode = true;
-  document.body.classList.add("public-mode");
-  hide("auth-screen");
-  show("app");
-  hide("open-sidebar");
-  const b = document.createElement("div");
-  b.id = "public-banner";
-  b.innerHTML = `📖 Viewing a shared topic. <a href="${location.origin}${location.pathname}" style="font-weight:600">Create your own PrepVault →</a>`;
-  $("main").prepend(b);
-  const { data: topic, error } = await sb
-    .from("topics")
-    .select("*")
-    .eq("id", id)
-    .eq("is_public", true)
-    .single();
-  if (error || !topic) {
-    $("content").innerHTML =
-      `<div class="empty-state">${ic('<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>', 1.5, 48)}<h2>Topic not found</h2><p>This topic is private or does not exist.</p></div>`;
-    return;
-  }
-  const { data: prof } = topic.user_id
-    ? await sb.from("profiles").select("full_name").eq("id", topic.user_id).maybeSingle()
-    : { data: null };
-  topic._author = (prof?.full_name || "").trim() || "PrepVault Member";
-  $("header-title").textContent = topic.name;
-  const [{ data: s }, { data: q }] = await fetchTopicData(id);
-  renderTopicContent(q || [], s || [], topic, true);
 }
 let authMode = "login";
 function showAuthScreen(mode = "login") {
@@ -679,7 +638,6 @@ async function loadTopic(id) {
   renderTopicsList();
   const topic = state.topics.find((t) => t.id === id);
   if (!topic) return;
-  setCleanUrl(topic);
   $("header-title").textContent = topic.name;
   const ha = $("header-actions");
   ha.innerHTML = "";
@@ -745,7 +703,6 @@ async function openPublicTopic(topic) {
   }
   state.currentTopicId = topic.id;
   renderTopicsList();
-  setCleanUrl(topic);
   $("header-title").textContent = topic.name;
   const ha = $("header-actions");
   ha.innerHTML = "";
@@ -795,10 +752,6 @@ function renderTopicContent(questions, sections, topic, ro) {
     : topic.is_public
       ? `<span class="badge badge-green">${ic('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>', 2.2, 11)} Public${topic._author ? ` · by ${esc(topic._author)}` : ""}</span><span class="badge badge-neutral" title="${escAttr(upd.full)}">Updated ${esc(upd.label)}</span>`
       : `<span class="badge badge-yellow">${ic(P.lock, 2.2, 11)} Private</span>`;
-  const shareBtn =
-    !state.publicMode && topic.is_public && !topic._shared
-      ? `<button class="btn btn-ghost btn-sm" id="share-btn-top">${ic('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>', 2, 13)} Share link</button>`
-      : "";
   const grouped = { __none__: [] };
   sections.forEach((s) => (grouped[s.id] = []));
   questions.forEach((q) =>
@@ -840,20 +793,14 @@ function renderTopicContent(questions, sections, topic, ro) {
         ? un.map((q, i) => renderQCard(q, i + 1, ro, null)).join("")
         : `<div class="section-empty">All questions are assigned to sections.</div>`,
     );
-  const bindShare = () => {
-    if (!ro && topic.is_public)
-      $("share-btn-top")?.addEventListener("click", () =>
-        showShareModal(topic),
-      );
-  };
   if (!questions.length && !sections.length) {
-    content.innerHTML = `<div class="topic-meta">${pubBadge}${shareBtn}</div><div class="empty-state">${ic('<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', 1.4, 48)}<h2>No questions yet</h2><p>${ro ? "This topic has no questions." : 'Click "Add Question" to get started, or "Add Section" to organise by category.'}</p>${ro ? "" : `<button class="btn btn-primary" onclick="openEditor(null,'${topic.id}')">${ic(P.plus, 2.2, 14)} Add first question</button>`}</div>`;
-    return bindShare();
+    content.innerHTML = `<div class="topic-meta">${pubBadge}</div><div class="empty-state">${ic('<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', 1.4, 48)}<h2>No questions yet</h2><p>${ro ? "This topic has no questions." : 'Click "Add Question" to get started, or "Add Section" to organise by category.'}</p>${ro ? "" : `<button class="btn btn-primary" onclick="openEditor(null,'${topic.id}')">${ic(P.plus, 2.2, 14)} Add first question</button>`}</div>`;
+    return;
   }
   const studyBar = questions.length
     ? `<div class="study-bar"><div class="filter-pills">${["all", "unseen", "review", "mastered"].map((f) => `<button class="filter-pill${state.statusFilter === f ? " active" : ""}" data-filter="${f}">${f[0].toUpperCase() + f.slice(1)}</button>`).join("")}</div><div class="study-progress-summary"><span id="progress-summary-text">0/${questions.length} mastered</span><div class="mini-progress-track"><div class="mini-progress-fill" id="progress-summary-fill"></div></div></div></div>`
     : "";
-  content.innerHTML = `<div class="topic-meta">${pubBadge}<span class="badge badge-blue">${plural(questions.length, "question")}</span>${sections.length ? `<span class="badge badge-neutral">${plural(sections.length, "section")}</span>` : ""}${topic.description ? `<span style="font-size:.82rem;color:var(--text-3)">${esc(topic.description)}</span>` : ""}<div style="flex:1"></div>${shareBtn}</div>${studyBar}<div class="sections-container">${html}</div>`;
+  content.innerHTML = `<div class="topic-meta">${pubBadge}<span class="badge badge-blue">${plural(questions.length, "question")}</span>${sections.length ? `<span class="badge badge-neutral">${plural(sections.length, "section")}</span>` : ""}${topic.description ? `<span style="font-size:.82rem;color:var(--text-3)">${esc(topic.description)}</span>` : ""}</div>${studyBar}<div class="sections-container">${html}</div>`;
   $$(".filter-pill", content).forEach((b) =>
     b.addEventListener("click", () => {
       state.statusFilter = b.dataset.filter;
@@ -880,7 +827,6 @@ function renderTopicContent(questions, sections, topic, ro) {
     ].forEach(([s, f]) =>
       $$(s, content).forEach((b) => b.addEventListener("click", () => f(b))),
     );
-  bindShare();
   updateProgressUI();
   applyStatusFilter();
 }
@@ -950,7 +896,7 @@ document.addEventListener("keydown", async (e) => {
       $("dsa-search")?.select();
       return;
     }
-    if (state.mode !== "qa" || state.publicMode) return;
+    if (state.mode !== "qa") return;
     e.preventDefault();
     if (state.zenMode) toggleZenMode(false);
     openSidebar();
@@ -1347,27 +1293,16 @@ async function deleteTopic(id) {
     .eq("user_id", uid);
   if (error) return toast("Failed to delete topic", "err");
   state.currentTopicId = null;
-  setCleanUrl(null);
   toast("Topic deleted");
   await loadTopics();
   showWelcome();
 }
-const showShareModal = (t) => {
-  $("share-url").value = `${location.origin}${location.pathname}?topic=${t.id}`;
-  show("share-modal");
-};
-$("copy-share-url").onclick = () =>
-  navigator.clipboard
-    .writeText($("share-url").value)
-    .then(() => toast("Link copied!"));
-$("share-close").onclick = () => hide("share-modal");
 function showWelcome() {
   setAppMode("qa");
   state.currentTopicId = null;
   renderTopicsList();
   $("header-title").textContent = "Interview Q&A";
   $("header-actions").innerHTML = "";
-  setCleanUrl(null);
   const tc = state.topics.length,
     tq = state.topics.reduce((a, t) => a + (t.questions?.[0]?.count ?? 0), 0);
   $("content").innerHTML =
@@ -1565,7 +1500,6 @@ async function showDashboard() {
   setAppMode("dashboard");
   state.currentTopicId = null;
   renderTopicsList();
-  setCleanUrl(null);
   $("header-title").textContent = "Home";
   $("header-actions").innerHTML = "";
   const tc = state.topics.length,
@@ -1593,7 +1527,6 @@ async function showDSA() {
   setAppMode("dsa");
   state.currentTopicId = null;
   renderTopicsList();
-  setCleanUrl(null);
   $("header-title").textContent = "Practice DSA";
   const ha = $("header-actions");
   ha.innerHTML = "";
@@ -2544,23 +2477,15 @@ async function renderPublicTopics() {
           t.user_id === state.user?.id
             ? ' <span class="badge badge-blue" style="padding:1px 6px;font-size:.66rem">You</span>'
             : "";
-        return `<div class="pub-card" data-pid="${t.id}"><div class="pub-card-top"><div class="pub-card-title">${esc(t.name)}</div><div class="flex items-center gap-1" style="flex-shrink:0"><span class="badge badge-neutral">${cnt} Q</span><button type="button" class="btn-icon pub-copy" data-pid="${t.id}" title="Copy public link" style="width:26px;height:26px">${ic(P.copy, 2, 13)}</button></div></div>${t.description ? `<div class="pub-card-desc">${esc(t.description)}</div>` : ""}<div class="pub-card-foot"><div class="pub-author"><span class="pub-avatar">${esc((t._author || "P")[0].toUpperCase())}</span><span class="truncate" title="${escAttr(t._author)}">${esc(t._author)}</span>${ownTag}</div><span class="pub-updated" title="Last updated: ${escAttr(upd.full)}">Updated ${esc(upd.label)}</span></div></div>`;
+        return `<div class="pub-card" data-pid="${t.id}"><div class="pub-card-top"><div class="pub-card-title">${esc(t.name)}</div><span class="badge badge-neutral" style="flex-shrink:0">${cnt} Q</span></div>${t.description ? `<div class="pub-card-desc">${esc(t.description)}</div>` : ""}<div class="pub-card-foot"><div class="pub-author"><span class="pub-avatar">${esc((t._author || "P")[0].toUpperCase())}</span><span class="truncate" title="${escAttr(t._author)}">${esc(t._author)}</span>${ownTag}</div><span class="pub-updated" title="Last updated: ${escAttr(upd.full)}">Updated ${esc(upd.label)}</span></div></div>`;
       })
       .join("");
     $$(".pub-card", grid).forEach((card) =>
-      card.addEventListener("click", (e) => {
-        if (e.target.closest(".pub-copy")) return;
+      card.addEventListener("click", () => {
         const t = topics.find((x) => x.id === card.dataset.pid);
         if (!t) return;
         if (state.topics.some((x) => x.id === t.id)) loadTopic(t.id);
         else openPublicTopic(t);
-      }),
-    );
-    $$(".pub-copy", grid).forEach((btn) =>
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const url = `${location.origin}${location.pathname}?topic=${btn.dataset.pid}`;
-        navigator.clipboard.writeText(url).then(() => toast("Public link copied!"));
       }),
     );
   };
