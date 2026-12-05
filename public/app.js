@@ -461,6 +461,10 @@ async function bootPublic(id) {
       `<div class="empty-state">${ic('<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>', 1.5, 48)}<h2>Topic not found</h2><p>This topic is private or does not exist.</p></div>`;
     return;
   }
+  const { data: prof } = topic.user_id
+    ? await sb.from("profiles").select("full_name").eq("id", topic.user_id).maybeSingle()
+    : { data: null };
+  topic._author = (prof?.full_name || "").trim() || "PrepVault Member";
   $("header-title").textContent = topic.name;
   const [{ data: s }, { data: q }] = await fetchTopicData(id);
   renderTopicContent(q || [], s || [], topic, true);
@@ -732,16 +736,67 @@ async function toggleQCard(card) {
     await renderMdWithMermaid(i, i.dataset.md);
   }
 }
+async function openPublicTopic(topic) {
+  setAppMode("qa");
+  if (topic.id !== state.currentTopicId) {
+    state.expandedSections.clear();
+    state.statusFilter = "all";
+    state.focusedCardId = null;
+  }
+  state.currentTopicId = topic.id;
+  renderTopicsList();
+  setCleanUrl(topic);
+  $("header-title").textContent = topic.name;
+  const ha = $("header-actions");
+  ha.innerHTML = "";
+  const back = document.createElement("button");
+  back.className = "btn btn-ghost btn-sm";
+  back.innerHTML =
+    ic('<polyline points="15 18 9 12 15 6"/>', 2, 14) + " Back to Home";
+  back.onclick = () => showDashboard();
+  ha.appendChild(back);
+  $("content").innerHTML =
+    `<div class="loading-center"><div class="spinner"></div></div>`;
+  const [{ data: s }, { data: q, error }] = await fetchTopicData(topic.id);
+  if (error) return toast("Failed to load questions", "err");
+  state.sections = s || [];
+  state.questions = q || [];
+  renderTopicContent(state.questions, state.sections, topic, true);
+}
+function formatUpdated(iso) {
+  if (!iso) return { label: "Recently", full: "" };
+  const d = new Date(iso);
+  if (isNaN(d)) return { label: "Recently", full: "" };
+  const diffDays = Math.floor((Date.now() - d.getTime()) / 864e5);
+  const full = d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const label =
+    diffDays <= 0
+      ? "Today"
+      : diffDays === 1
+        ? "Yesterday"
+        : diffDays < 7
+          ? `${diffDays}d ago`
+          : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  return { label, full };
+}
+const touchTopicUpdated = (tid) => {
+  if (!tid) return;
+  const now = new Date().toISOString();
+  const loc = state.topics.find((t) => t.id === tid);
+  if (loc) loc.updated_at = now;
+  sb.from("topics").update({ updated_at: now }).eq("id", tid).eq("user_id", state.user.id).then(() => {}, () => {});
+};
 function renderTopicContent(questions, sections, topic, ro) {
   const content = $("content"),
     plural = (n, w) => `${n} ${w}${n !== 1 ? "s" : ""}`;
+  const upd = formatUpdated(topic.updated_at || topic.created_at);
   const pubBadge = topic._shared
     ? `<span class="badge badge-blue">${ic(PEOPLE, 2.2, 11)} Shared by ${esc(topic._owner || "someone")} · ${topic._perm === "edit" ? "Can edit" : "View only"}</span>`
     : topic.is_public
-      ? `<span class="badge badge-green">${ic('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>', 2.2, 11)} Public</span>`
+      ? `<span class="badge badge-green">${ic('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>', 2.2, 11)} Public${topic._author ? ` · by ${esc(topic._author)}` : ""}</span><span class="badge badge-neutral" title="${escAttr(upd.full)}">Updated ${esc(upd.label)}</span>`
       : `<span class="badge badge-yellow">${ic(P.lock, 2.2, 11)} Private</span>`;
   const shareBtn =
-    !ro && topic.is_public && !topic._shared
+    !state.publicMode && topic.is_public && !topic._shared
       ? `<button class="btn btn-ghost btn-sm" id="share-btn-top">${ic('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>', 2, 13)} Share link</button>`
       : "";
   const grouped = { __none__: [] };
@@ -995,6 +1050,7 @@ $("section-save").onclick = async () => {
   btn.disabled = false;
   if (error) return toast(error.message, "err");
   toast(edit ? "Section renamed" : "Section created");
+  touchTopicUpdated(state.editingTopicId);
   hide("section-modal");
   saveExpandedState();
   await loadTopic(state.currentTopicId);
@@ -1011,6 +1067,7 @@ async function deleteSection(id) {
   const { error } = await sb.from("sections").delete().eq("id", id);
   if (error) return toast("Delete failed", "err");
   toast("Section deleted");
+  touchTopicUpdated(state.currentTopicId);
   saveExpandedState();
   await loadTopic(state.currentTopicId);
 }
@@ -1172,6 +1229,7 @@ $("editor-save").onclick = async () => {
   btn.textContent = "Save Question";
   if (error) return toast("Save failed: " + error.message, "err");
   toast(qId ? "Question updated" : "Question added");
+  touchTopicUpdated(topicId);
   closeEditor();
   saveExpandedState();
   await loadTopic(topicId);
@@ -1222,6 +1280,7 @@ async function deleteQuestion(id) {
   delete state.progress[id];
   saveProgress();
   toast("Question deleted");
+  touchTopicUpdated(state.currentTopicId);
   saveExpandedState();
   await loadTopic(state.currentTopicId);
   await loadTopics();
@@ -1521,10 +1580,9 @@ async function showDashboard() {
   const card = (icon, title, desc, stat, fn) =>
     `<button class="dash-card" onclick="${fn}"><div class="dash-icon">${icon}</div><h3>${title}</h3><p>${desc}</p><span class="badge badge-blue">${stat}</span></button>`;
   $("content").innerHTML =
-    `<div class="dash-hero"><div><div class="dash-hero-title">${greet}, ${esc(uName)}</div><div class="dash-hero-sub">Your Microsoft-inspired PrepVault workspace for interview Q&amp;A and spaced-repetition DSA.</div></div><div class="dash-hero-actions"><button class="btn btn-ghost btn-sm" onclick="openTopicModal(null)">${ic(P.plus, 2.2, 14)} New Topic</button><button class="btn btn-primary btn-sm" onclick="showDSA().then(()=>openDsaModal())">${ic(P.plus, 2.2, 14)} New DSA Problem</button></div></div><div class="dash-grid">${card(ic('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>', 1.9, 22), "Interview Q&amp;A", "Store and revise interview questions and Markdown/Mermaid answers organised by topic and section.", `${tc} topic${tc !== 1 ? "s" : ""} · ${tq} question${tq !== 1 ? "s" : ""}`, "showWelcome()")}${card(ic('<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>', 1.9, 22), "Practice DSA", "Track coding problems by topic, algorithm, confidence levels, blind study mode, and spaced repetition.", '<span id="dash-dsa-stat">Loading…</span>', "showDSA()")}</div><div id="dash-dsa-extra"></div>`;
-  const err = await loadDsa(),
-    el = $("dash-dsa-stat");
-  if (!err && dsa.length) renderDsaInsights();
+    `<div class="dash-hero"><div><div class="dash-hero-title">${greet}, ${esc(uName)}</div><div class="dash-hero-sub">Your Microsoft-inspired PrepVault workspace for interview Q&amp;A and spaced-repetition DSA.</div></div><div class="dash-hero-actions"><button class="btn btn-ghost btn-sm" onclick="openTopicModal(null)">${ic(P.plus, 2.2, 14)} New Topic</button><button class="btn btn-primary btn-sm" onclick="showDSA().then(()=>openDsaModal())">${ic(P.plus, 2.2, 14)} New DSA Problem</button></div></div><div class="dash-grid">${card(ic('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>', 1.9, 22), "Interview Q&amp;A", "Store and revise interview questions and Markdown/Mermaid answers organised by topic and section.", `${tc} topic${tc !== 1 ? "s" : ""} · ${tq} question${tq !== 1 ? "s" : ""}`, "showWelcome()")}${card(ic('<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>', 1.9, 22), "Practice DSA", "Track coding problems by topic, algorithm, confidence levels, blind study mode, and spaced repetition.", '<span id="dash-dsa-stat">Loading…</span>', "showDSA()")}</div><div id="dash-public-topics"><div class="loading-center" style="padding:36px"><div class="spinner"></div></div></div>`;
+  const [err] = await Promise.all([loadDsa(), renderPublicTopics()]);
+  const el = $("dash-dsa-stat");
   if (el)
     el.textContent = err
       ? "Setup needed"
@@ -2438,70 +2496,77 @@ const logPractice = (pid) =>
       () => {},
       () => {},
     );
-const dayShift = (s, n) => {
-  const d = new Date(s + "T12:00:00");
-  d.setDate(d.getDate() + n);
-  return ymd(d);
-};
-async function renderDsaInsights() {
-  const { data, error } = await sb
-    .from("dsa_logs")
-    .select("practiced_on")
-    .eq("user_id", state.user.id)
-    .order("practiced_on", { ascending: false })
-    .limit(1000);
-  const el = $("dash-dsa-extra");
+async function renderPublicTopics() {
+  const el = $("dash-public-topics");
   if (!el) return;
-  const days = new Map();
-  (data || []).forEach((r) =>
-    days.set(r.practiced_on, (days.get(r.practiced_on) || 0) + 1),
-  );
-  dsa.forEach((q) => {
-    if (q.last_practiced && !days.has(q.last_practiced))
-      days.set(q.last_practiced, 1);
-  });
-  const t = today();
-  let cur = 0,
-    d = days.has(t) ? t : dayShift(t, -1);
-  while (days.has(d)) {
-    cur++;
-    d = dayShift(d, -1);
+  const { data: pubData, error } = await sb
+    .from("topics")
+    .select("id,user_id,name,description,is_public,created_at,updated_at,questions(count)")
+    .eq("is_public", true)
+    .order("updated_at", { ascending: false });
+  if (error) {
+    el.innerHTML = `<div class="pub-section"><div class="pub-head"><div class="pub-title-wrap"><h3>Public Topics</h3></div></div><p style="font-size:.84rem;color:var(--text-3)">Could not load public topics right now.</p></div>`;
+    return;
   }
-  let best = 0,
-    run = 0,
-    prev = null;
-  [...days.keys()].sort().forEach((k) => {
-    run = prev && dayShift(prev, 1) === k ? run + 1 : 1;
-    best = Math.max(best, run);
-    prev = k;
-  });
-  const start = dayShift(t, -(25 * 7 + new Date(t + "T12:00:00").getDay()));
-  let cells = "";
-  for (let i = 0; i < 182; i++) {
-    const k = dayShift(start, i),
-      n = days.get(k) || 0;
-    cells +=
-      k > t
-        ? '<i style="visibility:hidden"></i>'
-        : `<i class="l${n >= 5 ? 4 : n >= 3 ? 3 : n}" title="${k}: ${n} practised"></i>`;
-  }
-  const g = {},
-    ag = {};
-  dsa.forEach((q) => {
-    (g[q.topic || "Untagged"] = g[q.topic || "Untagged"] || []).push(
-      q.confidence,
+  const rows = pubData || [];
+  const oIds = [...new Set(rows.map((t) => t.user_id).filter(Boolean))];
+  const { data: profs } = oIds.length
+    ? await sb.from("profiles").select("id,full_name").in("id", oIds)
+    : { data: [] };
+  const nameMap = new Map((profs || []).map((p) => [p.id, (p.full_name || "").trim()]));
+  const selfName = (state.user?.user_metadata?.full_name || "").trim();
+  const topics = rows.map((t) => ({
+    ...t,
+    _author:
+      nameMap.get(t.user_id) ||
+      (t.user_id === state.user?.id ? selfName || "You" : "PrepVault Member"),
+  }));
+  const renderGrid = (q = "") => {
+    const s = q.trim().toLowerCase();
+    const list = s
+      ? topics.filter((t) =>
+          `${t.name || ""}\n${t.description || ""}\n${t._author || ""}`
+            .toLowerCase()
+            .includes(s),
+        )
+      : topics;
+    const grid = $("pub-grid");
+    if (!grid) return;
+    if (!list.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1;padding:28px;text-align:center;font-size:.85rem;color:var(--text-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl)">${topics.length ? "No public topics match your search." : "No public topics yet. Mark any topic as Public in Topic options to share it here."}</div>`;
+      return;
+    }
+    grid.innerHTML = list
+      .map((t) => {
+        const cnt = t.questions?.[0]?.count ?? 0;
+        const upd = formatUpdated(t.updated_at || t.created_at);
+        const ownTag =
+          t.user_id === state.user?.id
+            ? ' <span class="badge badge-blue" style="padding:1px 6px;font-size:.66rem">You</span>'
+            : "";
+        return `<div class="pub-card" data-pid="${t.id}"><div class="pub-card-top"><div class="pub-card-title">${esc(t.name)}</div><div class="flex items-center gap-1" style="flex-shrink:0"><span class="badge badge-neutral">${cnt} Q</span><button type="button" class="btn-icon pub-copy" data-pid="${t.id}" title="Copy public link" style="width:26px;height:26px">${ic(P.copy, 2, 13)}</button></div></div>${t.description ? `<div class="pub-card-desc">${esc(t.description)}</div>` : ""}<div class="pub-card-foot"><div class="pub-author"><span class="pub-avatar">${esc((t._author || "P")[0].toUpperCase())}</span><span class="truncate" title="${escAttr(t._author)}">${esc(t._author)}</span>${ownTag}</div><span class="pub-updated" title="Last updated: ${escAttr(upd.full)}">Updated ${esc(upd.label)}</span></div></div>`;
+      })
+      .join("");
+    $$(".pub-card", grid).forEach((card) =>
+      card.addEventListener("click", (e) => {
+        if (e.target.closest(".pub-copy")) return;
+        const t = topics.find((x) => x.id === card.dataset.pid);
+        if (!t) return;
+        if (state.topics.some((x) => x.id === t.id)) loadTopic(t.id);
+        else openPublicTopic(t);
+      }),
     );
-    if (q.algorithm)
-      (ag[q.algorithm] = ag[q.algorithm] || []).push(q.confidence);
-  });
-  const dif = [
-    ["Easy", "--green"],
-    ["Medium", "--yellow"],
-    ["Hard", "--red"],
-  ].map(([k, c]) => [k, c, dsa.filter((q) => q.difficulty === k).length]);
-  el.innerHTML = `<div class="ins-grid"><div class="ins-card ins-wide"><h4>Practice streak</h4><div class="ins-stats"><div><b>${cur}</b><span>day streak</span></div><div><b>${best}</b><span>longest streak</span></div><div><b>${days.size}</b><span>days practised</span></div></div><div class="hm-wrap"><div class="hm">${cells}</div></div>${error ? '<p class="ins-note">Run the dsa_logs SQL to track your full practice history.</p>' : ""}</div><div class="ins-card"><h4>Weakest topics</h4>${mkInsightBars(g, true, 5)}</div><div class="ins-card"><h4>Top algorithms</h4>${Object.keys(ag).length ? mkInsightBars(ag, false, 5) : '<div style="font-size:.8rem;color:var(--text-3)">Add algorithms to your DSA problems to track pattern mastery.</div>'}</div><div class="ins-card"><h4>Difficulty split</h4><div class="ins-split">${dif.map(([k, c, n]) => `<div style="width:${(n / dsa.length) * 100}%;background:var(${c})" title="${k}: ${n}"></div>`).join("")}</div><div class="ins-legend">${dif.map(([k, c, n]) => `<span><i style="background:var(${c})"></i>${k} ${n}</span>`).join("")}</div></div></div>`;
-  const w = el.querySelector(".hm-wrap");
-  if (w) w.scrollLeft = w.scrollWidth;
+    $$(".pub-copy", grid).forEach((btn) =>
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const url = `${location.origin}${location.pathname}?topic=${btn.dataset.pid}`;
+        navigator.clipboard.writeText(url).then(() => toast("Public link copied!"));
+      }),
+    );
+  };
+  el.innerHTML = `<div class="pub-section"><div class="pub-head"><div class="pub-title-wrap"><h3>Public Topics</h3><span class="badge badge-green">${topics.length}</span></div>${topics.length ? `<input class="input pub-search" id="pub-search" type="search" placeholder="Filter public topics or authors…">` : ""}</div><div id="pub-grid" class="pub-grid"></div></div>`;
+  renderGrid();
+  $("pub-search")?.addEventListener("input", (e) => renderGrid(e.target.value));
 }
 
 // ── ASK AI & SHARE ACCESS ─────────────────────────────────
