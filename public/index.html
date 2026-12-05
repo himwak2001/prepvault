@@ -1,91 +1,1143 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>PrepVault — Interview Q&amp;A &amp; DSA Workspace</title>
-<meta name="description" content="Store, organise and share your interview questions and DSA practice.">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230F6CBD'/><rect x='18' y='18' width='28' height='28' rx='5' fill='%23FFFFFF'/><rect x='54' y='18' width='28' height='28' rx='5' fill='%2377B7F7'/><rect x='18' y='54' width='28' height='28' rx='5' fill='%2377B7F7'/><rect x='54' y='54' width='28' height='28' rx='5' fill='%23FFFFFF'/></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Cascadia+Code:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark-dimmed.min.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
-<link rel="stylesheet" href="./style.css">
-</head>
-<body>
-<div id="toast-root"></div>
-<div id="auth-screen" class="hidden">
-  <div class="auth-card">
-    <div class="auth-logo"><div class="ms-tiles" aria-hidden="true"><span></span><span></span><span></span><span></span></div><div class="auth-logo-text">Prep<span>Vault</span></div></div>
-    <div><div class="auth-heading" id="auth-heading">Sign in</div><div class="auth-sub" style="margin-top:4px" id="auth-sub">to continue to your PrepVault workspace.</div></div>
-    <div class="flex flex-col gap-2">
-      <div class="field" id="name-field" style="display:none"><label>Full name</label><input class="input" id="auth-name" type="text" placeholder="Jane Smith" autocomplete="name"></div>
-      <div class="field"><label>Email</label><input class="input" id="auth-email" type="email" placeholder="you@example.com" autocomplete="email"></div>
-      <div class="field"><label>Password</label><input class="input" id="auth-password" type="password" placeholder="••••••••" autocomplete="current-password"></div>
-      <div class="field" id="confirm-field" style="display:none"><label>Confirm password</label><input class="input" id="auth-confirm" type="password" placeholder="••••••••" autocomplete="new-password"></div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>PrepVault — Interview Q&amp;A &amp; DSA Workspace</title>
+    <meta
+      name="description"
+      content="Store, organise and share your interview questions and DSA practice."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230F6CBD'/><rect x='18' y='18' width='28' height='28' rx='5' fill='%23FFFFFF'/><rect x='54' y='18' width='28' height='28' rx='5' fill='%2377B7F7'/><rect x='18' y='54' width='28' height='28' rx='5' fill='%2377B7F7'/><rect x='54' y='54' width='28' height='28' rx='5' fill='%23FFFFFF'/></svg>"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Cascadia+Code:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark-dimmed.min.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="toast-root"></div>
+    <div id="auth-screen" class="hidden">
+      <div class="auth-card">
+        <div class="auth-logo">
+          <div class="ms-tiles" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="auth-logo-text">Prep<span>Vault</span></div>
+        </div>
+        <div>
+          <div class="auth-heading" id="auth-heading">Sign in</div>
+          <div class="auth-sub" style="margin-top: 4px" id="auth-sub">
+            to continue to your PrepVault workspace.
+          </div>
+        </div>
+        <div class="flex flex-col gap-2">
+          <div class="field" id="name-field" style="display: none">
+            <label>Full name</label
+            ><input
+              class="input"
+              id="auth-name"
+              type="text"
+              placeholder="Jane Smith"
+              autocomplete="name"
+            />
+          </div>
+          <div class="field">
+            <label>Email</label
+            ><input
+              class="input"
+              id="auth-email"
+              type="email"
+              placeholder="you@example.com"
+              autocomplete="email"
+            />
+          </div>
+          <div class="field">
+            <label>Password</label
+            ><input
+              class="input"
+              id="auth-password"
+              type="password"
+              placeholder="••••••••"
+              autocomplete="current-password"
+            />
+          </div>
+          <div class="field" id="confirm-field" style="display: none">
+            <label>Confirm password</label
+            ><input
+              class="input"
+              id="auth-confirm"
+              type="password"
+              placeholder="••••••••"
+              autocomplete="new-password"
+            />
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width: 100%" id="auth-submit">
+          Sign in
+        </button>
+        <div class="auth-switch" id="auth-switch">
+          No account? <a href="#" id="auth-toggle">Create one!</a>
+        </div>
+      </div>
     </div>
-    <button class="btn btn-primary" style="width:100%" id="auth-submit">Sign in</button>
-    <div class="auth-switch" id="auth-switch">No account? <a href="#" id="auth-toggle">Create one!</a></div>
-  </div>
-</div>
 
-<div id="app" class="hidden">
-  <div id="sidebar-overlay"></div>
-  <nav id="sidebar">
-    <div class="sidebar-header"><div class="logo"><div class="logo-badge"><div class="ms-tiles" aria-hidden="true"><span></span><span></span><span></span><span></span></div></div><span>PrepVault</span></div><button class="btn-icon" id="close-sidebar" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
-    <div class="sidebar-nav" id="sidebar-nav">
-      <div class="nav-item active" data-nav="dashboard" id="nav-dashboard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Home</span></div>
-      <div class="nav-item" data-nav="qa" id="nav-qa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Interview Q&amp;A</span></div>
-      <div class="nav-item" data-nav="dsa" id="nav-dsa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Practice DSA</span></div>
+    <div id="app" class="hidden">
+      <div id="sidebar-overlay"></div>
+      <nav id="sidebar">
+        <div class="sidebar-header">
+          <div class="logo">
+            <div class="logo-badge">
+              <div class="ms-tiles" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <span>PrepVault</span>
+          </div>
+          <button class="btn-icon" id="close-sidebar" title="Close">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="sidebar-nav" id="sidebar-nav">
+          <div class="nav-item active" data-nav="dashboard" id="nav-dashboard">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" /></svg
+            ><span>Home</span>
+          </div>
+          <div class="nav-item" data-nav="qa" id="nav-qa">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+              />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" /></svg
+            ><span>Interview Q&amp;A</span>
+          </div>
+          <div class="nav-item" data-nav="dsa" id="nav-dsa">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <polyline points="16 18 22 12 16 6" />
+              <polyline points="8 6 2 12 8 18" /></svg
+            ><span>Practice DSA</span>
+          </div>
+        </div>
+        <div class="sidebar-search hidden" id="sidebar-search">
+          <div class="search-icon">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" />
+            </svg>
+          </div>
+          <input
+            type="search"
+            id="search-input"
+            placeholder="Search questions…"
+            autocomplete="off"
+          /><span class="search-kbd">/</span>
+        </div>
+        <div class="sidebar-topics hidden" id="sidebar-topics">
+          <div class="sidebar-section-label">Notebooks &amp; Topics</div>
+          <div id="topics-list">
+            <div class="loading-center" style="padding: 24px">
+              <div class="spinner"></div>
+            </div>
+          </div>
+          <button
+            class="btn btn-ghost btn-sm"
+            style="width: 100%; margin-top: 10px"
+            id="new-topic-btn"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            New Topic
+          </button>
+        </div>
+        <div class="sidebar-spacer" id="sidebar-spacer"></div>
+        <div class="sidebar-footer">
+          <div class="user-avatar" id="user-avatar">?</div>
+          <div class="user-email truncate" id="user-email"></div>
+          <div class="flex gap-1">
+            <button
+              class="btn-icon"
+              id="shortcuts-btn"
+              title="Keyboard shortcuts (?)"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <rect x="2" y="4" width="20" height="16" rx="2" />
+                <path
+                  d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 16h8"
+                />
+              </svg></button
+            ><button class="btn-icon" id="theme-toggle" title="Cycle theme (T)">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="12" cy="12" r="5" />
+                <path
+                  d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"
+                />
+              </svg></button
+            ><button class="btn-icon" id="signout-btn" title="Sign out">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </nav>
+      <div id="main">
+        <header id="header">
+          <button class="btn-icon" id="open-sidebar" title="Menu">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg></button
+          ><button class="btn-icon" id="zen-toggle" title="Focus Mode (F)">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <line x1="9" y1="3" x2="9" y2="21" />
+            </svg>
+          </button>
+          <div class="page-title" id="header-title">PrepVault</div>
+          <div id="header-actions" class="flex gap-2 items-center"></div>
+        </header>
+        <main id="content"></main>
+      </div>
     </div>
-    <div class="sidebar-search hidden" id="sidebar-search"><div class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div><input type="search" id="search-input" placeholder="Search questions…" autocomplete="off"><span class="search-kbd">/</span></div>
-    <div class="sidebar-topics hidden" id="sidebar-topics"><div class="sidebar-section-label">Notebooks &amp; Topics</div><div id="topics-list"><div class="loading-center" style="padding:24px"><div class="spinner"></div></div></div><button class="btn btn-ghost btn-sm" style="width:100%;margin-top:10px" id="new-topic-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg> New Topic</button></div>
-    <div class="sidebar-spacer" id="sidebar-spacer"></div>
-    <div class="sidebar-footer"><div class="user-avatar" id="user-avatar">?</div><div class="user-email truncate" id="user-email"></div><div class="flex gap-1"><button class="btn-icon" id="shortcuts-btn" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 16h8"/></svg></button><button class="btn-icon" id="theme-toggle" title="Cycle theme (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></button><button class="btn-icon" id="signout-btn" title="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button></div></div>
-  </nav>
-  <div id="main">
-    <header id="header"><button class="btn-icon" id="open-sidebar" title="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button><button class="btn-icon" id="zen-toggle" title="Focus Mode (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg></button><div class="page-title" id="header-title">PrepVault</div><div id="header-actions" class="flex gap-2 items-center"></div></header>
-    <main id="content"></main>
-  </div>
-</div>
 
-<div id="topic-modal" class="modal-backdrop hidden"><div class="modal"><div class="modal-title" id="topic-modal-title">New Topic</div><form class="topic-form" id="topic-form" onsubmit="return false"><div class="field"><label>Topic name</label><input class="input" id="topic-name" type="text" placeholder="e.g. React, System Design, SQL…" required></div><div class="field"><label>Description <span style="color:var(--text-3);font-weight:400">(optional)</span></label><textarea class="input" id="topic-desc" rows="2" placeholder="What is this topic about?"></textarea></div><div class="toggle-row"><div class="toggle-info"><div class="toggle-label">Make public</div><div class="toggle-desc">Anyone with the link can read this topic.</div></div><label class="toggle"><input type="checkbox" id="topic-public"><div class="toggle-track"></div><div class="toggle-thumb"></div></label></div><div class="flex gap-2 justify-between topic-form-actions" style="margin-top:4px"><button class="btn btn-ghost" type="button" id="topic-cancel">Cancel</button><button class="btn btn-primary" type="submit" id="topic-save">Create Topic</button></div></form></div></div>
-<div id="section-modal" class="modal-backdrop hidden"><div class="modal" style="max-width:380px"><div class="modal-title" id="section-modal-title">New Section</div><div class="field"><label>Section name</label><input class="input" id="section-name-input" type="text" placeholder="e.g. Java 17 Features, Core Concepts…"></div><div class="flex gap-2 justify-between"><button class="btn btn-ghost" id="section-cancel">Cancel</button><button class="btn btn-primary" id="section-save">Save</button></div></div></div>
-<div id="move-modal" class="modal-backdrop hidden"><div class="modal" style="max-width:380px"><div class="modal-title">Move to Section</div><p style="font-size:.85rem;color:var(--text-2)">Choose which section to move this question to:</p><div class="move-section-list" id="move-section-list"></div><button class="btn btn-ghost" id="move-cancel" style="align-self:flex-end">Cancel</button></div></div>
+    <div id="topic-modal" class="modal-backdrop hidden">
+      <div class="modal">
+        <div class="modal-title" id="topic-modal-title">New Topic</div>
+        <form class="topic-form" id="topic-form" onsubmit="return false;">
+          <div class="field">
+            <label>Topic name</label
+            ><input
+              class="input"
+              id="topic-name"
+              type="text"
+              placeholder="e.g. React, System Design, SQL…"
+              required
+            />
+          </div>
+          <div class="field">
+            <label
+              >Description
+              <span style="color: var(--text-3); font-weight: 400"
+                >(optional)</span
+              ></label
+            ><textarea
+              class="input"
+              id="topic-desc"
+              rows="2"
+              placeholder="What is this topic about?"
+            ></textarea>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Make public</div>
+              <div class="toggle-desc">
+                Anyone with the link can read this topic.
+              </div>
+            </div>
+            <label class="toggle"
+              ><input type="checkbox" id="topic-public" />
+              <div class="toggle-track"></div>
+              <div class="toggle-thumb"></div
+            ></label>
+          </div>
+          <div
+            class="flex gap-2 justify-between topic-form-actions"
+            style="margin-top: 4px"
+          >
+            <button class="btn btn-ghost" type="button" id="topic-cancel">
+              Cancel</button
+            ><button class="btn btn-primary" type="submit" id="topic-save">
+              Create Topic
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div id="section-modal" class="modal-backdrop hidden">
+      <div class="modal" style="max-width: 380px">
+        <div class="modal-title" id="section-modal-title">New Section</div>
+        <div class="field">
+          <label>Section name</label
+          ><input
+            class="input"
+            id="section-name-input"
+            type="text"
+            placeholder="e.g. Java 17 Features, Core Concepts…"
+          />
+        </div>
+        <div class="flex gap-2 justify-between">
+          <button class="btn btn-ghost" id="section-cancel">Cancel</button
+          ><button class="btn btn-primary" id="section-save">Save</button>
+        </div>
+      </div>
+    </div>
+    <div id="move-modal" class="modal-backdrop hidden">
+      <div class="modal" style="max-width: 380px">
+        <div class="modal-title">Move to Section</div>
+        <p style="font-size: 0.85rem; color: var(--text-2)">
+          Choose which section to move this question to:
+        </p>
+        <div class="move-section-list" id="move-section-list"></div>
+        <button
+          class="btn btn-ghost"
+          id="move-cancel"
+          style="align-self: flex-end"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
 
-<div id="editor-modal" class="modal-backdrop hidden">
-  <div class="modal">
-    <div class="editor-topbar"><div class="editor-badge"><span class="editor-badge-dot"></span><span id="editor-mode-label">New Question</span></div><div class="editor-section-pill" title="Assign section"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><select id="q-section-select"><option value="">Unsectioned</option></select></div><div class="editor-topbar-right"><div class="editor-view-tabs" role="tablist" aria-label="Editor layout"><button type="button" class="ev-tab" data-view="write">Write</button><button type="button" class="ev-tab active" data-view="split">Split</button><button type="button" class="ev-tab" data-view="preview">Preview</button></div><button type="button" class="btn-icon" id="editor-expand" title="Toggle fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button><button type="button" class="btn-icon" id="editor-close" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div></div>
-    <div class="editor-question-wrap"><div class="editor-question-row"><span class="editor-q-tag">Q</span><input class="editor-title-input" id="q-title-input" placeholder="Write your interview question here (Markdown supported)…"></div><div class="editor-q-live-preview hidden" id="q-title-preview-wrap"><span class="editor-q-live-label">Preview</span><div class="editor-q-live-body" id="q-title-preview"></div></div></div>
-    <div class="editor-toolbar"><button type="button" class="tb-btn" data-action="bold" title="Bold (Ctrl+B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg></button><button type="button" class="tb-btn" data-action="italic" title="Italic (Ctrl+I)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg></button><button type="button" class="tb-btn" data-action="code" title="Inline code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></button><div class="tb-sep"></div><button type="button" class="tb-btn" data-action="h2" title="Heading 2">H2</button><button type="button" class="tb-btn" data-action="h3" title="Heading 3">H3</button><button type="button" class="tb-btn" data-action="quote" title="Blockquote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg></button><div class="tb-sep"></div><button type="button" class="tb-btn" data-action="ul" title="Bullet list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1" fill="currentColor"/><circle cx="3.5" cy="12" r="1" fill="currentColor"/><circle cx="3.5" cy="18" r="1" fill="currentColor"/></svg></button><button type="button" class="tb-btn" data-action="ol" title="Numbered list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg></button><div class="tb-sep"></div><button type="button" class="tb-btn" data-action="link" title="Insert link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button><button type="button" class="tb-btn" data-action="table" title="Insert table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="12" y1="3" x2="12" y2="21"/></svg></button><button type="button" class="tb-btn tb-btn-pill" data-action="codeblock" title="Insert code block"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="9 9 6 12 9 15"/><polyline points="15 9 18 12 15 15"/></svg> Code Block</button><button type="button" class="tb-btn tb-btn-pill" data-action="mermaid" title="Insert Mermaid flow diagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="16" width="7" height="5" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/><path d="M6.5 8v4h11v4M6.5 12v4"/></svg> Mermaid</button></div>
-    <div class="editor-body" id="editor-body" data-view="split"><div class="editor-pane editor-pane-write"><div class="editor-pane-label"><span>Markdown</span><span style="font-weight:500;text-transform:none;letter-spacing:0">Tab to indent</span></div><textarea class="editor-textarea" id="answer-editor" placeholder="Write your answer in Markdown…&#10;&#10;• Use ```java or ```sql for syntax-highlighted code&#10;• Use ```mermaid for architecture &amp; flow diagrams&#10;• Press Ctrl+S anytime to save"></textarea></div><div class="editor-pane editor-pane-preview"><div class="editor-pane-label"><span>Live Preview</span></div><div class="editor-preview md-body" id="editor-preview"></div></div></div>
-    <div class="editor-footer"><div class="editor-stats"><span id="editor-word-count">0 words</span><span class="editor-stats-dot"></span><span id="editor-char-count">0 chars</span><span class="editor-save-hint"><span class="editor-stats-dot" style="display:inline-block;vertical-align:middle;margin-right:10px"></span><span class="kbd" style="font-size:.68rem;padding:1px 5px">Ctrl+S</span> to save</span></div><div class="editor-footer-actions"><button type="button" class="btn btn-ghost" id="editor-cancel">Cancel</button><button type="button" class="btn btn-primary" id="editor-save">Save Question</button></div></div>
-  </div>
-</div>
+    <div id="editor-modal" class="modal-backdrop hidden">
+      <div class="modal">
+        <div class="editor-topbar">
+          <div class="editor-badge">
+            <span class="editor-badge-dot"></span
+            ><span id="editor-mode-label">New Question</span>
+          </div>
+          <div class="editor-section-pill" title="Assign section">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"
+              /></svg
+            ><select id="q-section-select">
+              <option value="">Unsectioned</option>
+            </select>
+          </div>
+          <div class="editor-topbar-right">
+            <div
+              class="editor-view-tabs"
+              role="tablist"
+              aria-label="Editor layout"
+            >
+              <button type="button" class="ev-tab" data-view="write">
+                Write</button
+              ><button type="button" class="ev-tab active" data-view="split">
+                Split</button
+              ><button type="button" class="ev-tab" data-view="preview">
+                Preview
+              </button>
+            </div>
+            <button
+              type="button"
+              class="btn-icon"
+              id="editor-expand"
+              title="Toggle fullscreen"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <polyline points="15 3 21 3 21 9" />
+                <polyline points="9 21 3 21 3 15" />
+                <line x1="21" y1="3" x2="14" y2="10" />
+                <line x1="3" y1="21" x2="10" y2="14" />
+              </svg></button
+            ><button
+              type="button"
+              class="btn-icon"
+              id="editor-close"
+              title="Close (Esc)"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="editor-question-wrap">
+          <div class="editor-question-row">
+            <span class="editor-q-tag">Q</span
+            ><input
+              class="editor-title-input"
+              id="q-title-input"
+              placeholder="Write your interview question here (Markdown supported)…"
+            />
+          </div>
+          <div class="editor-q-live-preview hidden" id="q-title-preview-wrap">
+            <span class="editor-q-live-label">Preview</span>
+            <div class="editor-q-live-body" id="q-title-preview"></div>
+          </div>
+        </div>
+        <div class="editor-toolbar">
+          <button
+            type="button"
+            class="tb-btn"
+            data-action="bold"
+            title="Bold (Ctrl+B)"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z" />
+              <path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z" />
+            </svg></button
+          ><button
+            type="button"
+            class="tb-btn"
+            data-action="italic"
+            title="Italic (Ctrl+I)"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <line x1="19" y1="4" x2="10" y2="4" />
+              <line x1="14" y1="20" x2="5" y2="20" />
+              <line x1="15" y1="4" x2="9" y2="20" />
+            </svg></button
+          ><button
+            type="button"
+            class="tb-btn"
+            data-action="code"
+            title="Inline code"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <polyline points="16 18 22 12 16 6" />
+              <polyline points="8 6 2 12 8 18" />
+            </svg>
+          </button>
+          <div class="tb-sep"></div>
+          <button
+            type="button"
+            class="tb-btn"
+            data-action="h2"
+            title="Heading 2"
+          >
+            H2</button
+          ><button
+            type="button"
+            class="tb-btn"
+            data-action="h3"
+            title="Heading 3"
+          >
+            H3</button
+          ><button
+            type="button"
+            class="tb-btn"
+            data-action="quote"
+            title="Blockquote"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <path
+                d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"
+              />
+              <path
+                d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"
+              />
+            </svg>
+          </button>
+          <div class="tb-sep"></div>
+          <button
+            type="button"
+            class="tb-btn"
+            data-action="ul"
+            title="Bullet list"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <circle cx="3.5" cy="6" r="1" fill="currentColor" />
+              <circle cx="3.5" cy="12" r="1" fill="currentColor" />
+              <circle cx="3.5" cy="18" r="1" fill="currentColor" />
+            </svg></button
+          ><button
+            type="button"
+            class="tb-btn"
+            data-action="ol"
+            title="Numbered list"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <line x1="10" y1="6" x2="21" y2="6" />
+              <line x1="10" y1="12" x2="21" y2="12" />
+              <line x1="10" y1="18" x2="21" y2="18" />
+              <path d="M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" />
+            </svg>
+          </button>
+          <div class="tb-sep"></div>
+          <button
+            type="button"
+            class="tb-btn"
+            data-action="link"
+            title="Insert link"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <path
+                d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"
+              />
+              <path
+                d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+              />
+            </svg></button
+          ><button
+            type="button"
+            class="tb-btn"
+            data-action="table"
+            title="Insert table"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <line x1="3" y1="9" x2="21" y2="9" />
+              <line x1="3" y1="15" x2="21" y2="15" />
+              <line x1="12" y1="3" x2="12" y2="21" />
+            </svg></button
+          ><button
+            type="button"
+            class="tb-btn tb-btn-pill"
+            data-action="codeblock"
+            title="Insert code block"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <polyline points="9 9 6 12 9 15" />
+              <polyline points="15 9 18 12 15 15" />
+            </svg>
+            Code Block</button
+          ><button
+            type="button"
+            class="tb-btn tb-btn-pill"
+            data-action="mermaid"
+            title="Insert Mermaid flow diagram"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <rect x="3" y="3" width="7" height="5" rx="1.5" />
+              <rect x="14" y="16" width="7" height="5" rx="1.5" />
+              <rect x="3" y="16" width="7" height="5" rx="1.5" />
+              <path d="M6.5 8v4h11v4M6.5 12v4" />
+            </svg>
+            Mermaid
+          </button>
+        </div>
+        <div class="editor-body" id="editor-body" data-view="split">
+          <div class="editor-pane editor-pane-write">
+            <div class="editor-pane-label">
+              <span>Markdown</span
+              ><span
+                style="
+                  font-weight: 500;
+                  text-transform: none;
+                  letter-spacing: 0;
+                "
+                >Tab to indent</span
+              >
+            </div>
+            <textarea
+              class="editor-textarea"
+              id="answer-editor"
+              placeholder="Write your answer in Markdown…&#10;&#10;• Use ```java or ```sql for syntax-highlighted code&#10;• Use ```mermaid for architecture &amp; flow diagrams&#10;• Press Ctrl+S anytime to save"
+            ></textarea>
+          </div>
+          <div class="editor-pane editor-pane-preview">
+            <div class="editor-pane-label"><span>Live Preview</span></div>
+            <div class="editor-preview md-body" id="editor-preview"></div>
+          </div>
+        </div>
+        <div class="editor-footer">
+          <div class="editor-stats">
+            <span id="editor-word-count">0 words</span
+            ><span class="editor-stats-dot"></span
+            ><span id="editor-char-count">0 chars</span
+            ><span class="editor-save-hint"
+              ><span
+                class="editor-stats-dot"
+                style="
+                  display: inline-block;
+                  vertical-align: middle;
+                  margin-right: 10px;
+                "
+              ></span
+              ><span class="kbd" style="font-size: 0.68rem; padding: 1px 5px"
+                >Ctrl+S</span
+              >
+              to save</span
+            >
+          </div>
+          <div class="editor-footer-actions">
+            <button type="button" class="btn btn-ghost" id="editor-cancel">
+              Cancel</button
+            ><button type="button" class="btn btn-primary" id="editor-save">
+              Save Question
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
 
-<div id="confirm-modal" class="modal-backdrop hidden"><div class="modal" style="max-width:380px"><div class="modal-title" id="confirm-title">Confirm</div><p id="confirm-body" style="font-size:.88rem;color:var(--text-2)"></p><div class="flex gap-2 justify-between"><button class="btn btn-ghost" id="confirm-no">Cancel</button><button class="btn btn-danger" id="confirm-yes">Delete</button></div></div></div>
-<div id="share-modal" class="modal-backdrop hidden"><div class="modal"><div class="modal-title">Share Topic</div><p style="font-size:.86rem;color:var(--text-2)">Anyone with this link can read (not edit) your topic.</p><div class="field"><label>Public link</label><div class="flex gap-2"><input class="input" id="share-url" readonly style="font-size:.8rem"><button class="btn btn-ghost" id="copy-share-url">Copy</button></div></div><button class="btn btn-ghost" id="share-close" style="align-self:flex-end">Done</button></div></div>
-<div id="shortcuts-modal" class="modal-backdrop hidden"><div class="modal" style="max-width:410px"><div class="modal-title">Keyboard Shortcuts</div><div><div class="shortcut-row"><span>Next / Previous question</span><div class="flex gap-1"><span class="kbd">J</span><span class="kbd">K</span></div></div><div class="shortcut-row"><span>Expand / Collapse focused</span><div class="flex gap-1"><span class="kbd">Space</span><span class="kbd">Enter</span></div></div><div class="shortcut-row"><span>Cycle mastery status</span><span class="kbd">M</span></div><div class="shortcut-row"><span>Toggle Focus (Zen) mode</span><span class="kbd">F</span></div><div class="shortcut-row"><span>Cycle theme (Auto/Light/Sepia/Dark)</span><span class="kbd">T</span></div><div class="shortcut-row"><span>Search questions or DSA</span><span class="kbd">/</span></div><div class="shortcut-row"><span>Save inside editor</span><span class="kbd">Ctrl+S</span></div><div class="shortcut-row"><span>Close modal / Exit focus</span><span class="kbd">Esc</span></div></div><button class="btn btn-ghost" id="shortcuts-close" style="align-self:flex-end">Done</button></div></div>
+    <div id="confirm-modal" class="modal-backdrop hidden">
+      <div class="modal" style="max-width: 380px">
+        <div class="modal-title" id="confirm-title">Confirm</div>
+        <p
+          id="confirm-body"
+          style="font-size: 0.88rem; color: var(--text-2)"
+        ></p>
+        <div class="flex gap-2 justify-between">
+          <button class="btn btn-ghost" id="confirm-no">Cancel</button
+          ><button class="btn btn-danger" id="confirm-yes">Delete</button>
+        </div>
+      </div>
+    </div>
+    <div id="share-modal" class="modal-backdrop hidden">
+      <div class="modal">
+        <div class="modal-title">Share Topic</div>
+        <p style="font-size: 0.86rem; color: var(--text-2)">
+          Anyone with this link can read (not edit) your topic.
+        </p>
+        <div class="field">
+          <label>Public link</label>
+          <div class="flex gap-2">
+            <input
+              class="input"
+              id="share-url"
+              readonly
+              style="font-size: 0.8rem"
+            /><button class="btn btn-ghost" id="copy-share-url">Copy</button>
+          </div>
+        </div>
+        <button
+          class="btn btn-ghost"
+          id="share-close"
+          style="align-self: flex-end"
+        >
+          Done
+        </button>
+      </div>
+    </div>
+    <div id="shortcuts-modal" class="modal-backdrop hidden">
+      <div class="modal" style="max-width: 410px">
+        <div class="modal-title">Keyboard Shortcuts</div>
+        <div>
+          <div class="shortcut-row">
+            <span>Next / Previous question</span>
+            <div class="flex gap-1">
+              <span class="kbd">J</span><span class="kbd">K</span>
+            </div>
+          </div>
+          <div class="shortcut-row">
+            <span>Expand / Collapse focused</span>
+            <div class="flex gap-1">
+              <span class="kbd">Space</span><span class="kbd">Enter</span>
+            </div>
+          </div>
+          <div class="shortcut-row">
+            <span>Cycle mastery status</span><span class="kbd">M</span>
+          </div>
+          <div class="shortcut-row">
+            <span>Toggle Focus (Zen) mode</span><span class="kbd">F</span>
+          </div>
+          <div class="shortcut-row">
+            <span>Cycle theme (Auto/Light/Sepia/Dark)</span
+            ><span class="kbd">T</span>
+          </div>
+          <div class="shortcut-row">
+            <span>Search questions or DSA</span><span class="kbd">/</span>
+          </div>
+          <div class="shortcut-row">
+            <span>Save inside editor</span><span class="kbd">Ctrl+S</span>
+          </div>
+          <div class="shortcut-row">
+            <span>Close modal / Exit focus</span><span class="kbd">Esc</span>
+          </div>
+        </div>
+        <button
+          class="btn btn-ghost"
+          id="shortcuts-close"
+          style="align-self: flex-end"
+        >
+          Done
+        </button>
+      </div>
+    </div>
 
-<div id="dsa-modal" class="modal-backdrop hidden"><div class="modal" style="max-width:520px"><div class="modal-title" id="dsa-modal-title">Add Problem</div><div class="field"><label>Problem name</label><input class="input" id="dsa-name" type="text" placeholder="e.g. Two Sum"></div><div class="field"><label>Link <span style="color:var(--text-3);font-weight:400">(optional)</span></label><input class="input" id="dsa-link" type="url" placeholder="https://leetcode.com/problems/two-sum"></div><div class="dsa-two"><div class="field"><label>Topic</label><input class="input" id="dsa-topic" list="dsa-topics" placeholder="e.g. Arrays, Trees, DP"><datalist id="dsa-topics"></datalist></div><div class="field"><label>Algorithm / Pattern</label><input class="input" id="dsa-algo" list="dsa-algos" placeholder="e.g. Two Pointers, Kadane's"><datalist id="dsa-algos"></datalist></div></div><div class="dsa-two"><div class="field"><label>Difficulty</label><select class="input" id="dsa-diff"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></div><div class="field"><label>Confidence</label><select class="input" id="dsa-conf"><option value="1">1 – Couldn't solve</option><option value="2">2 – Needed hints</option><option value="3" selected>3 – Okay</option><option value="4">4 – Comfortable</option><option value="5">5 – Mastered</option></select></div></div><div class="field"><label>Next practice date</label><input class="input" id="dsa-next" type="date"></div><div class="field"><label>Notes <span style="color:var(--text-3);font-weight:400">(optional)</span></label><textarea class="input" id="dsa-notes" rows="3" placeholder="Approach, edge cases, time/space complexity, mistakes…"></textarea></div><div class="flex gap-2 justify-between"><button class="btn btn-ghost" id="dsa-cancel">Cancel</button><button class="btn btn-primary" id="dsa-save">Add Problem</button></div></div></div>
+    <div id="dsa-modal" class="modal-backdrop hidden">
+      <div class="modal" style="max-width: 520px">
+        <div class="modal-title" id="dsa-modal-title">Add Problem</div>
+        <div class="field">
+          <label>Problem name</label
+          ><input
+            class="input"
+            id="dsa-name"
+            type="text"
+            placeholder="e.g. Two Sum"
+          />
+        </div>
+        <div class="field">
+          <label
+            >Link
+            <span style="color: var(--text-3); font-weight: 400"
+              >(optional)</span
+            ></label
+          ><input
+            class="input"
+            id="dsa-link"
+            type="url"
+            placeholder="https://leetcode.com/problems/two-sum"
+          />
+        </div>
+        <div class="dsa-two">
+          <div class="field">
+            <label>Topic</label
+            ><input
+              class="input"
+              id="dsa-topic"
+              list="dsa-topics"
+              placeholder="e.g. Arrays, Trees, DP"
+            /><datalist id="dsa-topics"></datalist>
+          </div>
+          <div class="field">
+            <label>Algorithm / Pattern</label
+            ><input
+              class="input"
+              id="dsa-algo"
+              list="dsa-algos"
+              placeholder="e.g. Two Pointers, Kadane's"
+            /><datalist id="dsa-algos"></datalist>
+          </div>
+        </div>
+        <div class="dsa-two">
+          <div class="field">
+            <label>Difficulty</label
+            ><select class="input" id="dsa-diff">
+              <option>Easy</option>
+              <option selected>Medium</option>
+              <option>Hard</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Confidence</label
+            ><select class="input" id="dsa-conf">
+              <option value="1">1 – Couldn't solve</option>
+              <option value="2">2 – Needed hints</option>
+              <option value="3" selected>3 – Okay</option>
+              <option value="4">4 – Comfortable</option>
+              <option value="5">5 – Mastered</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Next practice date</label
+          ><input class="input" id="dsa-next" type="date" />
+        </div>
+        <div class="field">
+          <label
+            >Notes
+            <span style="color: var(--text-3); font-weight: 400"
+              >(optional)</span
+            ></label
+          ><textarea
+            class="input"
+            id="dsa-notes"
+            rows="3"
+            placeholder="Approach, edge cases, time/space complexity, mistakes…"
+          ></textarea>
+        </div>
+        <div class="flex gap-2 justify-between">
+          <button class="btn btn-ghost" id="dsa-cancel">Cancel</button
+          ><button class="btn btn-primary" id="dsa-save">Add Problem</button>
+        </div>
+      </div>
+    </div>
 
-<div id="dsa-practice-modal" class="modal-backdrop hidden"><div class="modal prac-modal"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="badge badge-blue">Practice Session</span><span id="prac-diff" class="badge"></span></div><button type="button" class="btn-icon" id="prac-close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div><div><h3 id="prac-name" style="font-size:1.18rem;font-weight:600;line-height:1.35"></h3><div id="prac-meta" style="font-size:.78rem;color:var(--text-2);margin-top:4px"></div></div><div class="prac-timer"><div class="flex items-center gap-2"><span style="font-size:.76rem;font-weight:600;color:var(--text-2)">Solve Timer</span><span class="prac-clock" id="prac-clock">00:00</span></div><div class="flex gap-1"><button class="btn btn-ghost btn-sm" id="prac-timer-toggle">Start</button><button class="btn btn-ghost btn-sm" id="prac-timer-reset">Reset</button><a class="btn btn-primary btn-sm hidden" id="prac-link" target="_blank" rel="noopener noreferrer">Open Problem ↗</a></div></div><div class="prac-reveal-row"><button type="button" class="btn btn-ghost btn-sm" id="prac-rev-topic">Reveal Topic</button><button type="button" class="btn btn-ghost btn-sm" id="prac-rev-algo">Reveal Algorithm</button><button type="button" class="btn btn-ghost btn-sm" id="prac-rev-notes">Reveal Saved Notes</button></div><div class="prac-box hidden" id="prac-hints-box"></div><div class="dsa-two"><div class="field"><label>Rate Confidence</label><select class="input" id="prac-conf"><option value="1">1 – Couldn't solve (1d)</option><option value="2">2 – Needed hints (3d)</option><option value="3">3 – Okay (7d)</option><option value="4">4 – Comfortable (14d)</option><option value="5">5 – Mastered (30d)</option></select></div><div class="field" style="justify-content:flex-end"><label>Update Notes</label><button type="button" class="btn btn-ghost" id="prac-ask-ai" style="height:37px">✨ Ask AI Hint</button></div></div><div class="field"><textarea class="input" id="prac-notes" rows="3" placeholder="Jot down your approach, time/space complexity, or takeaways…"></textarea></div><div class="flex gap-2 justify-between" style="flex-wrap:wrap"><button type="button" class="btn btn-ghost" id="prac-next-rand">🎲 Another Random</button><button type="button" class="btn btn-primary" id="prac-done">Save &amp; Mark Practised</button></div></div></div>
+    <div id="dsa-practice-modal" class="modal-backdrop hidden">
+      <div class="modal prac-modal">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="badge badge-blue">Practice Session</span
+            ><span id="prac-diff" class="badge"></span>
+          </div>
+          <button type="button" class="btn-icon" id="prac-close" title="Close">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div>
+          <h3
+            id="prac-name"
+            style="font-size: 1.18rem; font-weight: 600; line-height: 1.35"
+          ></h3>
+          <div
+            id="prac-meta"
+            style="font-size: 0.78rem; color: var(--text-2); margin-top: 4px"
+          ></div>
+        </div>
+        <div class="prac-timer">
+          <div class="flex items-center gap-2">
+            <span
+              style="font-size: 0.76rem; font-weight: 600; color: var(--text-2)"
+              >Solve Timer</span
+            ><span class="prac-clock" id="prac-clock">00:00</span>
+          </div>
+          <div class="flex gap-1">
+            <button class="btn btn-ghost btn-sm" id="prac-timer-toggle">
+              Start</button
+            ><button class="btn btn-ghost btn-sm" id="prac-timer-reset">
+              Reset</button
+            ><a
+              class="btn btn-primary btn-sm hidden"
+              id="prac-link"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Open Problem ↗</a
+            >
+          </div>
+        </div>
+        <div class="prac-reveal-row">
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            id="prac-rev-topic"
+          >
+            Reveal Topic</button
+          ><button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            id="prac-rev-algo"
+          >
+            Reveal Algorithm</button
+          ><button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            id="prac-rev-notes"
+          >
+            Reveal Saved Notes
+          </button>
+        </div>
+        <div class="prac-box hidden" id="prac-hints-box"></div>
+        <div class="dsa-two">
+          <div class="field">
+            <label>Rate Confidence</label
+            ><select class="input" id="prac-conf">
+              <option value="1">1 – Couldn't solve (1d)</option>
+              <option value="2">2 – Needed hints (3d)</option>
+              <option value="3">3 – Okay (7d)</option>
+              <option value="4">4 – Comfortable (14d)</option>
+              <option value="5">5 – Mastered (30d)</option>
+            </select>
+          </div>
+          <div class="field" style="justify-content: flex-end">
+            <label>Update Notes</label
+            ><button
+              type="button"
+              class="btn btn-ghost"
+              id="prac-ask-ai"
+              style="height: 37px"
+            >
+              ✨ Ask AI Hint
+            </button>
+          </div>
+        </div>
+        <div class="field">
+          <textarea
+            class="input"
+            id="prac-notes"
+            rows="3"
+            placeholder="Jot down your approach, time/space complexity, or takeaways…"
+          ></textarea>
+        </div>
+        <div class="flex gap-2 justify-between" style="flex-wrap: wrap">
+          <button type="button" class="btn btn-ghost" id="prac-next-rand">
+            🎲 Another Random</button
+          ><button type="button" class="btn btn-primary" id="prac-done">
+            Save &amp; Mark Practised
+          </button>
+        </div>
+      </div>
+    </div>
 
-<div id="dsa-import-modal" class="modal-backdrop hidden"><div class="modal" style="max-width:520px"><div class="flex items-center justify-between gap-2"><div class="modal-title">Import DSA Problems</div><button type="button" class="btn-icon" id="imp-close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div><p style="font-size:.82rem;color:var(--text-2);line-height:1.5">Upload a <b>.json</b> or <b>.csv</b> file (or paste below). Supported fields: <code>name</code>, <code>link</code>, <code>topic</code>, <code>algorithm</code>, <code>difficulty</code>, <code>confidence</code>, <code>next_review</code>, <code>notes</code>.</p><input type="file" id="imp-file" accept=".json,.csv,text/csv,application/json" style="font-size:.82rem"><textarea class="input" id="imp-text" rows="6" placeholder='Paste JSON array or CSV with header row, e.g.:&#10;name,topic,algorithm,difficulty,confidence,link&#10;Two Sum,Arrays,Hash Map,Easy,5,https://leetcode.com/problems/two-sum'></textarea><div class="flex gap-2 justify-between items-center"><span id="imp-preview" style="font-size:.78rem;color:var(--text-2)">0 problems detected</span><div class="flex gap-2"><button type="button" class="btn btn-ghost" id="imp-cancel">Cancel</button><button type="button" class="btn btn-primary" id="imp-submit">Import Problems</button></div></div></div></div>
+    <div id="dsa-import-modal" class="modal-backdrop hidden">
+      <div class="modal" style="max-width: 520px">
+        <div class="flex items-center justify-between gap-2">
+          <div class="modal-title">Import DSA Problems</div>
+          <button type="button" class="btn-icon" id="imp-close" title="Close">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <p style="font-size: 0.82rem; color: var(--text-2); line-height: 1.5">
+          Upload a <b>.json</b> or <b>.csv</b> file (or paste below). Supported
+          fields: <code>name</code>, <code>link</code>, <code>topic</code>,
+          <code>algorithm</code>, <code>difficulty</code>,
+          <code>confidence</code>, <code>next_review</code>, <code>notes</code>.
+        </p>
+        <input
+          type="file"
+          id="imp-file"
+          accept=".json,.csv,text/csv,application/json"
+          style="font-size: 0.82rem"
+        /><textarea
+          class="input"
+          id="imp-text"
+          rows="6"
+          placeholder="Paste JSON array or CSV with header row, e.g.:&#10;name,topic,algorithm,difficulty,confidence,link&#10;Two Sum,Arrays,Hash Map,Easy,5,https://leetcode.com/problems/two-sum"
+        ></textarea>
+        <div class="flex gap-2 justify-between items-center">
+          <span
+            id="imp-preview"
+            style="font-size: 0.78rem; color: var(--text-2)"
+            >0 problems detected</span
+          >
+          <div class="flex gap-2">
+            <button type="button" class="btn btn-ghost" id="imp-cancel">
+              Cancel</button
+            ><button type="button" class="btn btn-primary" id="imp-submit">
+              Import Problems
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
 
-<div id="ai-modal" class="modal-backdrop hidden"><div class="modal ai-panel"><div class="flex gap-2 justify-between items-center"><div class="modal-title" style="margin:0;display:flex;align-items:center;gap:8px"><span style="color:var(--copilot)">✨</span> Ask AI</div><button class="btn btn-ghost btn-sm" id="ai-close">Close</button></div><div class="ai-ctx" id="ai-title"></div><div class="ai-log" id="ai-log"></div><div class="ai-chips" id="ai-chips"></div><div class="ai-compose"><textarea class="input" id="ai-input" rows="1" placeholder="Ask a follow-up… (Enter to send)"></textarea><button class="btn btn-primary" id="ai-send">Send</button></div><p class="ai-note">AI can make mistakes — verify important details.</p></div></div>
+    <div id="ai-modal" class="modal-backdrop hidden">
+      <div class="modal ai-panel">
+        <div class="flex gap-2 justify-between items-center">
+          <div
+            class="modal-title"
+            style="margin: 0; display: flex; align-items: center; gap: 8px"
+          >
+            <span style="color: var(--copilot)">✨</span> Ask AI
+          </div>
+          <button class="btn btn-ghost btn-sm" id="ai-close">Close</button>
+        </div>
+        <div class="ai-ctx" id="ai-title"></div>
+        <div class="ai-log" id="ai-log"></div>
+        <div class="ai-chips" id="ai-chips"></div>
+        <div class="ai-compose">
+          <textarea
+            class="input"
+            id="ai-input"
+            rows="1"
+            placeholder="Ask a follow-up… (Enter to send)"
+          ></textarea
+          ><button class="btn btn-primary" id="ai-send">Send</button>
+        </div>
+        <p class="ai-note">AI can make mistakes — verify important details.</p>
+      </div>
+    </div>
 
-<div id="people-modal" class="modal-backdrop hidden"><div class="modal ppl-modal"><div class="ppl-head"><div><div class="modal-title">Share access</div><p id="people-topic" class="ppl-sub"></p></div><button type="button" class="btn-icon" id="people-x" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div><div class="ppl-invite"><div class="field ppl-user-field"><label for="people-email">Signed-up user</label><select class="input" id="people-email"><option value="">Loading users…</option></select></div><div class="field ppl-perm-field"><label for="people-perm">Access</label><select class="input" id="people-perm"><option value="view">Can view</option><option value="edit">Can edit</option></select></div><button type="button" class="btn btn-primary ppl-share-btn" id="people-add">Share</button></div><p class="ppl-hint">Appears under <strong>Shared with me</strong>. Editors can manage questions and sections, not topic settings.</p><div class="ppl-section"><div class="ppl-section-lbl">People with access</div><div id="people-list" class="ppl-list"></div></div><div class="ppl-footer"><button type="button" class="btn btn-ghost btn-sm" id="people-close">Done</button></div></div></div>
+    <div id="people-modal" class="modal-backdrop hidden">
+      <div class="modal ppl-modal">
+        <div class="ppl-head">
+          <div>
+            <div class="modal-title">Share access</div>
+            <p id="people-topic" class="ppl-sub"></p>
+          </div>
+          <button type="button" class="btn-icon" id="people-x" title="Close">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="ppl-invite">
+          <div class="field ppl-user-field">
+            <label for="people-email">Signed-up user</label
+            ><select class="input" id="people-email">
+              <option value="">Loading users…</option>
+            </select>
+          </div>
+          <div class="field ppl-perm-field">
+            <label for="people-perm">Access</label
+            ><select class="input" id="people-perm">
+              <option value="view">Can view</option>
+              <option value="edit">Can edit</option>
+            </select>
+          </div>
+          <button
+            type="button"
+            class="btn btn-primary ppl-share-btn"
+            id="people-add"
+          >
+            Share
+          </button>
+        </div>
+        <p class="ppl-hint">
+          Appears under <strong>Shared with me</strong>. Editors can manage
+          questions and sections, not topic settings.
+        </p>
+        <div class="ppl-section">
+          <div class="ppl-section-lbl">People with access</div>
+          <div id="people-list" class="ppl-list"></div>
+        </div>
+        <div class="ppl-footer">
+          <button type="button" class="btn btn-ghost btn-sm" id="people-close">
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
 
-<script>
-window.ENV_SUPABASE_URL='YOUR_SUPABASE_URL';
-window.ENV_SUPABASE_ANON='YOUR_SUPABASE_ANON_KEY';
-</script>
-<script src="./app.js"></script>
-</body>
+    <script>
+      window.ENV_SUPABASE_URL = "YOUR_SUPABASE_URL";
+      window.ENV_SUPABASE_ANON = "YOUR_SUPABASE_ANON_KEY";
+    </script>
+    <script src="./app.js"></script>
+  </body>
 </html>
