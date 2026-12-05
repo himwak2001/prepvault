@@ -23,7 +23,7 @@ A personal interview question bank — write answers in Markdown, render Mermaid
 
 ```
 prepvault/
-├── docs/               ← everything GitHub Pages serves
+├── public/             ← everything GitHub Pages serves
 │   ├── index.html      ← markup + modal shells
 │   ├── style.css       ← all styling
 │   ├── app.js          ← all logic (Supabase, rendering, state)

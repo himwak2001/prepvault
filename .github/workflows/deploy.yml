@@ -22,17 +22,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Verify docs directory
+      - name: Verify public directory
         run: |
-          ls -la ./docs
-          test -f ./docs/index.html
+          ls -la ./public
+          test -f ./public/index.html
+          test -f ./public/style.css
+          test -f ./public/app.js
 
       # ── Inject Supabase credentials into index.html ──────────────
       # Secrets are set in: GitHub repo → Settings → Secrets → Actions
       - name: Inject environment variables
         run: |
-          sed -i "s|YOUR_SUPABASE_URL|${{ secrets.SUPABASE_URL }}|g" docs/index.html
-          sed -i "s|YOUR_SUPABASE_ANON_KEY|${{ secrets.SUPABASE_ANON_KEY }}|g" docs/index.html
+          sed -i "s|YOUR_SUPABASE_URL|${{ secrets.SUPABASE_URL }}|g" public/index.html
+          sed -i "s|YOUR_SUPABASE_ANON_KEY|${{ secrets.SUPABASE_ANON_KEY }}|g" public/index.html
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -41,7 +43,7 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages
-          path: ./docs
+          path: ./public
 
   deploy:
     needs: build
