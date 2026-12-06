@@ -242,7 +242,6 @@ html {
 body {
   font-family: var(--font);
   background: var(--bg-mesh);
-  background-attachment: fixed;
   color: var(--text);
   line-height: 1.55;
   min-height: 100vh;
@@ -1091,6 +1090,8 @@ body.zen-mode #main {
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-xs);
+  content-visibility: auto;
+  contain-intrinsic-size: 160px;
   transition:
     border-color 0.16s,
     box-shadow 0.16s;
@@ -1722,7 +1723,9 @@ body.zen-mode #main {
   font-weight: 500;
   color: var(--text-2);
   cursor: pointer;
-  transition: background 0.12s, color 0.12s;
+  transition:
+    background 0.12s,
+    color 0.12s;
   position: relative;
 }
 .sd-item:hover {
@@ -2401,7 +2404,7 @@ body.zen-mode #main {
 }
 .dash-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 14px;
   margin-bottom: 18px;
 }
@@ -2508,6 +2511,8 @@ body.zen-mode #main {
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-xs);
   cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: 150px;
   transition:
     border-color 0.15s,
     box-shadow 0.15s,

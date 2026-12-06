@@ -23,6 +23,13 @@ const P = {
   sun: '<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>',
   ext: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
   cpu: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>',
+  spark:
+    '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  people:
+    '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  move: '<path d="M5 9l4-4 4 4"/><path d="M9 5v14"/><path d="M19 15l-4 4-4-4"/><path d="M15 19V5"/>',
+  sd: '<rect x="2" y="3" width="8" height="6" rx="1.5"/><rect x="14" y="3" width="8" height="6" rx="1.5"/><rect x="8" y="15" width="8" height="6" rx="1.5"/><path d="M6 9v3h12V9M12 12v3"/>',
+  doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
 };
 const esc = (s) =>
   String(s)
@@ -35,6 +42,9 @@ const ls = (k, v) =>
   v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v);
 const toggleSet = (s, v, add) =>
   s[(add === undefined ? !s.has(v) : add) ? "add" : "delete"](v);
+const plural = (n, w) => `${n} ${w}${n !== 1 ? "s" : ""}`;
+const displayName = (fn, em) =>
+  (fn || "").trim() || (em ? em.split("@")[0] : "User");
 const toast = (msg, type = "ok", dur = 3200) => {
   const el = document.createElement("div");
   el.className = `toast ${type}`;
@@ -74,6 +84,7 @@ const state = {
   user: null,
   mode: "dashboard",
   topics: [],
+  topicsLoaded: false,
   sections: [],
   questions: [],
   currentTopicId: null,
@@ -98,6 +109,13 @@ const state = {
   focusedCardId: null,
 };
 const isSDTopic = (t) => t?.kind === "sd";
+const ownerId = (tid) =>
+  (state.topics.find((t) => t.id === tid) || {}).user_id || state.user.id;
+const modeTopics = () =>
+  state.topics.filter((t) =>
+    state.mode === "sd" ? isSDTopic(t) : !isSDTopic(t),
+  );
+
 function setAppMode(mode) {
   state.mode = mode;
   if ($("content")) $("content").onclick = null;
@@ -108,7 +126,9 @@ function setAppMode(mode) {
   $("sidebar-spacer")?.classList.toggle("hidden", inNotes);
   $("sidebar-nav")?.classList.toggle("in-qa", inNotes);
   if ($("search-input"))
-    $("search-input").placeholder = isSD ? "Search concepts…" : "Search questions…";
+    $("search-input").placeholder = isSD
+      ? "Search concepts…"
+      : "Search questions…";
   if ($("sidebar-topics-label"))
     $("sidebar-topics-label").textContent = isSD
       ? "System Design Modules"
@@ -118,11 +138,8 @@ function setAppMode(mode) {
   $$(".nav-item").forEach((el) =>
     el.classList.toggle("active", el.dataset.nav === mode),
   );
-  if (inNotes) renderTopicsList();
-  else if ($("search-input")) {
-    $("search-input").value = "";
-    renderTopicsList();
-  }
+  if (!inNotes && $("search-input")) $("search-input").value = "";
+  renderTopicsList();
 }
 
 // ── MERMAID & THEME ───────────────────────────────────────
@@ -139,34 +156,34 @@ function initMermaid() {
   if (lastMermaidTheme === t) return;
   lastMermaidTheme = t;
   const mm = {
-      dark: [
-        "#162638",
-        "#F5F5F5",
-        "#479EF5",
-        "#333333",
-        "#292929",
-        "#242424",
-        "#3D3D3D",
-      ],
-      sepia: [
-        "#E9F1F9",
-        "#2B2520",
-        "#0F5A9C",
-        "#EFE7D9",
-        "#FAF6EE",
-        "#F2ECE1",
-        "#C8BBA6",
-      ],
-      light: [
-        "#EBF3FC",
-        "#242424",
-        "#0F6CBD",
-        "#FAFAFA",
-        "#FFFFFF",
-        "#F5F5F5",
-        "#D1D1D1",
-      ],
-    }[t];
+    dark: [
+      "#162638",
+      "#F5F5F5",
+      "#479EF5",
+      "#333333",
+      "#292929",
+      "#242424",
+      "#3D3D3D",
+    ],
+    sepia: [
+      "#E9F1F9",
+      "#2B2520",
+      "#0F5A9C",
+      "#EFE7D9",
+      "#FAF6EE",
+      "#F2ECE1",
+      "#C8BBA6",
+    ],
+    light: [
+      "#EBF3FC",
+      "#242424",
+      "#0F6CBD",
+      "#FAFAFA",
+      "#FFFFFF",
+      "#F5F5F5",
+      "#D1D1D1",
+    ],
+  }[t];
   mermaid.initialize({
     startOnLoad: false,
     theme: "base",
@@ -254,6 +271,12 @@ function rerenderMermaidDiagrams() {
     if ((el.dataset.md || "").includes("```mermaid"))
       renderMdWithMermaid(el, el.dataset.md);
   });
+  const art = $("sd-article"),
+    cur =
+      state.activeConceptId &&
+      state.questions.find((x) => x.id === state.activeConceptId);
+  if (art && cur && (cur.answer || "").includes("```mermaid"))
+    renderMdWithMermaid(art, cur.answer);
   if (
     !$("editor-modal").classList.contains("hidden") &&
     ($("answer-editor").value || "").includes("```mermaid")
@@ -289,7 +312,6 @@ function applyTheme() {
     btn.innerHTML = THEME_META[t].icon;
     btn.title = `Theme: ${THEME_META[t].label} (press T to switch)`;
   }
-  initMermaid();
   rerenderMermaidDiagrams();
 }
 function toggleTheme() {
@@ -331,6 +353,8 @@ const statusMarkup = (s) =>
         ) + '<span class="q-status-label">Review</span>'
       : ic('<circle cx="12" cy="12" r="9"/>') +
         '<span class="q-status-label">Unseen</span>';
+const sdStatusLabel = (s) =>
+  s === "mastered" ? "Revised" : s === "review" ? "In Progress" : "To Read";
 function cycleQStatus(id, btn) {
   const o = ["unseen", "review", "mastered"],
     n = o[(o.indexOf(getQStatus(id)) + 1) % 3];
@@ -354,11 +378,12 @@ function updateProgressUI() {
   });
   const cards = [...$$(".q-card")],
     m = cards.filter(done).length,
-    p = pct(m, cards.length),
-    t = $("progress-summary-text"),
-    f = $("progress-summary-fill");
-  if (t) t.textContent = `${m}/${cards.length} mastered (${p}%)`;
-  if (f) f.style.width = `${p}%`;
+    p = pct(m, cards.length);
+  if ($("progress-summary-text"))
+    $("progress-summary-text").textContent =
+      `${m}/${cards.length} mastered (${p}%)`;
+  if ($("progress-summary-fill"))
+    $("progress-summary-fill").style.width = `${p}%`;
 }
 function applyStatusFilter() {
   const f = state.statusFilter;
@@ -375,8 +400,9 @@ function applyStatusFilter() {
 
 // ── MARKDOWN & HIGHLIGHTING ───────────────────────────────
 async function renderMdWithMermaid(el, md) {
-  el.innerHTML = "";
-  const theme = getEffectiveTheme();
+  const theme = getEffectiveTheme(),
+    frag = document.createDocumentFragment();
+  if ((md || "").includes("```mermaid")) initMermaid();
   for (const part of (md || "").split(/(```mermaid[\s\S]*?```)/g)) {
     const mm = part.match(/^```mermaid\n?([\s\S]*?)```$/);
     if (mm) {
@@ -401,15 +427,16 @@ async function renderMdWithMermaid(el, md) {
       } catch (e) {
         w.innerHTML = `<pre style="color:var(--red);font-size:.8rem;padding:8px">Diagram error: ${esc(e.message)}</pre>`;
       }
-      el.appendChild(w);
-      fixMermaidContrast(w);
+      frag.appendChild(w);
     } else if (part.trim()) {
       const d = document.createElement("div");
       d.innerHTML = DOMPurify.sanitize(marked.parse(part));
       d.querySelectorAll("pre").forEach(enhanceCodeBlock);
-      el.appendChild(d);
+      frag.appendChild(d);
     }
   }
+  el.replaceChildren(frag);
+  el.querySelectorAll(".mermaid-wrapper").forEach(fixMermaidContrast);
 }
 const renderQuestionMd = (md) =>
   md ? DOMPurify.sanitize(marked.parse(md)) : "";
@@ -455,7 +482,7 @@ async function boot() {
   } = await sb.auth.getSession();
   if (!session) return showAuthScreen("login");
   state.user = session.user;
-  await showApp();
+  showApp();
 }
 let authMode = "login";
 function showAuthScreen(mode = "login") {
@@ -552,7 +579,7 @@ $("auth-submit").onclick = async () => {
           : fail(error.message);
   }
   state.user = data.user;
-  await showApp();
+  showApp();
 };
 
 // ── APP INIT, TOPICS & CONTENT ────────────────────────────
@@ -572,7 +599,7 @@ const syncOwnProfile = () => {
         () => {},
       );
 };
-async function showApp() {
+function showApp() {
   hide("auth-screen");
   show("app");
   const u = state.user;
@@ -582,11 +609,12 @@ async function showApp() {
     "U")[0].toUpperCase();
   syncOwnProfile();
   applyTheme();
-  await loadTopics();
+  state.topicsLoaded = false;
+  dsaLoaded = false;
+  pubCache = null;
   showDashboard();
+  loadTopics();
 }
-const displayName = (fn, em) =>
-  (fn || "").trim() || (em ? em.split("@")[0] : "User");
 async function loadTopics() {
   const [own, sh] = await Promise.all([
     sb
@@ -617,15 +645,17 @@ async function loadTopics() {
       _owner: displayName(ownerMap.get(r.topic.user_id), r.owner_email),
     })),
   ];
+  state.topicsLoaded = true;
   renderTopicsList();
+  if (state.mode === "dashboard") updateDashTopicStats();
 }
-const modeTopics = () =>
-  state.topics.filter((t) =>
-    state.mode === "sd" ? isSDTopic(t) : !isSDTopic(t),
-  );
 function renderTopicsList(filter = "") {
-  const el = $("topics-list"),
-    base = modeTopics(),
+  const el = $("topics-list");
+  if (!state.topicsLoaded && !state.topics.length) {
+    el.innerHTML = `<div style="padding:12px;font-size:.8rem;color:var(--text-3)">Loading…</div>`;
+    return;
+  }
+  const base = modeTopics(),
     list = filter
       ? base.filter((t) => t.name.toLowerCase().includes(filter.toLowerCase()))
       : base;
@@ -634,8 +664,8 @@ function renderTopicsList(filter = "") {
     return;
   }
   const item = (t) =>
-      `<div class="topic-item${t.id === state.currentTopicId ? " active" : ""}" data-id="${t.id}"${t._shared ? ` title="Shared by ${escAttr(t._owner || "someone")} · ${t._perm === "edit" ? "can edit" : "view only"}"` : ""}><span class="ti-name">${esc(t.name)}</span>${t._shared ? ic(PEOPLE, 2.2, 11, "ti-lock") : t.is_public ? ic(P.lock, 2.2, 11, "ti-lock") : ""}<span class="ti-badge">${t.questions?.[0]?.count ?? 0}</span></div>`,
-    shr = list.filter((t) => t._shared);
+    `<div class="topic-item${t.id === state.currentTopicId ? " active" : ""}" data-id="${t.id}"${t._shared ? ` title="Shared by ${escAttr(t._owner || "someone")} · ${t._perm === "edit" ? "can edit" : "view only"}"` : ""}><span class="ti-name">${esc(t.name)}</span>${t._shared ? ic(P.people, 2.2, 11, "ti-lock") : t.is_public ? ic(P.lock, 2.2, 11, "ti-lock") : ""}<span class="ti-badge">${t.questions?.[0]?.count ?? 0}</span></div>`;
+  const shr = list.filter((t) => t._shared);
   el.innerHTML =
     list
       .filter((t) => !t._shared)
@@ -644,12 +674,6 @@ function renderTopicsList(filter = "") {
     (shr.length
       ? `<div class="ti-group">Shared with me</div>` + shr.map(item).join("")
       : "");
-  $$(".topic-item", el).forEach((i) =>
-    i.addEventListener("click", () => {
-      closeSidebar();
-      loadTopic(i.dataset.id);
-    }),
-  );
 }
 const saveExpandedState = () =>
   $$(".section-block").forEach((b) =>
@@ -659,66 +683,128 @@ const saveExpandedState = () =>
       !b.classList.contains("collapsed"),
     ),
   );
-async function loadTopic(id, selectCid = null) {
-  const topic = state.topics.find((t) => t.id === id);
+
+function formatUpdated(iso) {
+  if (!iso) return { label: "Recently", full: "" };
+  const d = new Date(iso);
+  if (isNaN(d)) return { label: "Recently", full: "" };
+  const diffDays = Math.floor((Date.now() - d.getTime()) / 864e5);
+  const full = d.toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  const label =
+    diffDays <= 0
+      ? "Today"
+      : diffDays === 1
+        ? "Yesterday"
+        : diffDays < 7
+          ? `${diffDays}d ago`
+          : d.toLocaleDateString(undefined, {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            });
+  return { label, full };
+}
+const touchTopicUpdated = (tid, delta = 0) => {
+  if (!tid) return;
+  const now = new Date().toISOString(),
+    loc = state.topics.find((t) => t.id === tid);
+  if (loc) {
+    loc.updated_at = now;
+    if (delta && loc.questions?.[0])
+      loc.questions[0].count = Math.max(
+        0,
+        (loc.questions[0].count || 0) + delta,
+      );
+    if (delta) renderTopicsList();
+  }
+  pubCache = null;
+  sb.from("topics")
+    .update({ updated_at: now })
+    .eq("id", tid)
+    .eq("user_id", state.user.id)
+    .then(
+      () => {},
+      () => {},
+    );
+};
+const topicMetaBadge = (topic) => {
+  const upd = formatUpdated(topic.updated_at || topic.created_at);
+  return topic._shared
+    ? `<span class="badge badge-blue">${ic(P.people, 2.2, 11)} Shared by ${esc(topic._owner || "someone")} · ${topic._perm === "edit" ? "Can edit" : "View only"}</span>`
+    : topic.is_public
+      ? `<span class="badge badge-green">${ic('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>', 2.2, 11)} Public${topic._author ? ` · by ${esc(topic._author)}` : ""}</span><span class="badge badge-neutral" title="${escAttr(upd.full)}">Updated ${esc(upd.label)}</span>`
+      : `<span class="badge badge-yellow">${ic(P.lock, 2.2, 11)} Private</span>`;
+};
+
+async function openTopicView(topic, isPublicPreview = false, selectCid = null) {
   if (!topic) return;
   const isSd = isSDTopic(topic);
   setAppMode(isSd ? "sd" : "qa");
-  if (id !== state.currentTopicId) {
+  if (topic.id !== state.currentTopicId) {
     state.expandedSections.clear();
     state.statusFilter = "all";
     state.focusedCardId = null;
     state.activeConceptId = selectCid;
-  } else if (selectCid) {
-    state.activeConceptId = selectCid;
-  }
-  state.currentTopicId = id;
+  } else if (selectCid) state.activeConceptId = selectCid;
+  state.currentTopicId = topic.id;
   state.activeTopicObj = topic;
   renderTopicsList();
   $("header-title").textContent = topic.name;
   const ha = $("header-actions");
   ha.innerHTML = "";
   const mk = (cls, html, fn, title) => {
-      const b = document.createElement("button");
-      b.className = cls;
-      if (title) b.title = title;
-      b.innerHTML = html;
-      b.onclick = fn;
-      ha.appendChild(b);
-    },
-    canEdit = !topic._shared || topic._perm === "edit";
-  if (canEdit) {
-    mk(
-      "btn btn-primary btn-sm",
-      ic(P.plus, 2.2, 14) + (isSd ? " Add Concept" : " Add Question"),
-      () => openEditor(null, id),
-    );
+    const b = document.createElement("button");
+    b.className = cls;
+    if (title) b.title = title;
+    b.innerHTML = html;
+    b.onclick = fn;
+    ha.appendChild(b);
+  };
+  const canEdit =
+    !isPublicPreview && (!topic._shared || topic._perm === "edit");
+  if (isPublicPreview) {
     mk(
       "btn btn-ghost btn-sm",
-      ic(
-        '<rect x="2" y="3" width="20" height="4" rx="1"/><rect x="2" y="10" width="20" height="4" rx="1"/><rect x="2" y="17" width="20" height="4" rx="1"/>',
-        2,
-        14,
-      ) + " Add Section",
-      () => openSectionModal(null, id),
+      ic('<polyline points="15 18 9 12 15 6"/>', 2, 14) + " Back to Home",
+      showDashboard,
     );
-  }
-  if (!topic._shared) {
-    mk("btn btn-ghost btn-sm", ic(PEOPLE, 2, 14) + " Share access", () =>
-      openPeopleModal(topic),
-    );
-    mk(
-      "btn-icon",
-      ic(
-        '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
-      ),
-      () => openTopicModal(topic),
-      isSd ? "Module options" : "Topic options",
-    );
+  } else {
+    if (canEdit) {
+      mk(
+        "btn btn-primary btn-sm",
+        ic(P.plus, 2.2, 14) + (isSd ? " Add Concept" : " Add Question"),
+        () => openEditor(null, topic.id),
+      );
+      mk(
+        "btn btn-ghost btn-sm",
+        ic(
+          '<rect x="2" y="3" width="20" height="4" rx="1"/><rect x="2" y="10" width="20" height="4" rx="1"/><rect x="2" y="17" width="20" height="4" rx="1"/>',
+          2,
+          14,
+        ) + " Add Section",
+        () => openSectionModal(null, topic.id),
+      );
+    }
+    if (!topic._shared) {
+      mk("btn btn-ghost btn-sm", ic(P.people, 2, 14) + " Share access", () =>
+        openPeopleModal(topic),
+      );
+      mk(
+        "btn-icon",
+        ic(
+          '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+        ),
+        () => openTopicModal(topic),
+        isSd ? "Module options" : "Topic options",
+      );
+    }
   }
   $("content").innerHTML =
     `<div class="loading-center"><div class="spinner"></div></div>`;
-  const [{ data: s }, { data: q, error }] = await fetchTopicData(id);
+  const [{ data: s }, { data: q, error }] = await fetchTopicData(topic.id);
   if (error) return toast("Failed to load content", "err");
   state.sections = s || [];
   state.questions = q || [];
@@ -726,11 +812,18 @@ async function loadTopic(id, selectCid = null) {
     renderSystemDesignContent(state.questions, state.sections, topic, !canEdit);
   else renderTopicContent(state.questions, state.sections, topic, !canEdit);
 }
+const loadTopic = (id, selectCid = null) =>
+  openTopicView(
+    state.topics.find((t) => t.id === id),
+    false,
+    selectCid,
+  );
+const openPublicTopic = (topic) => openTopicView(topic, true, null);
+
 async function toggleQCard(card) {
   const opening = !card.classList.contains("open");
-  if (opening) {
+  if (opening)
     $$(".q-card.open").forEach((c) => c !== card && c.classList.remove("open"));
-  }
   card.classList.toggle("open", opening);
   if (!opening) return;
   const i = card.querySelector(".q-answer-inner");
@@ -742,73 +835,14 @@ async function toggleQCard(card) {
     if (
       card.classList.contains("open") &&
       card.getBoundingClientRect().top < 115
-    ) {
+    )
       card.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
   }, 240);
 }
-async function openPublicTopic(topic) {
-  const isSd = isSDTopic(topic);
-  setAppMode(isSd ? "sd" : "qa");
-  if (topic.id !== state.currentTopicId) {
-    state.expandedSections.clear();
-    state.statusFilter = "all";
-    state.focusedCardId = null;
-    state.activeConceptId = null;
-  }
-  state.currentTopicId = topic.id;
-  state.activeTopicObj = topic;
-  renderTopicsList();
-  $("header-title").textContent = topic.name;
-  const ha = $("header-actions");
-  ha.innerHTML = "";
-  const back = document.createElement("button");
-  back.className = "btn btn-ghost btn-sm";
-  back.innerHTML =
-    ic('<polyline points="15 18 9 12 15 6"/>', 2, 14) + " Back to Home";
-  back.onclick = () => showDashboard();
-  ha.appendChild(back);
-  $("content").innerHTML =
-    `<div class="loading-center"><div class="spinner"></div></div>`;
-  const [{ data: s }, { data: q, error }] = await fetchTopicData(topic.id);
-  if (error) return toast("Failed to load content", "err");
-  state.sections = s || [];
-  state.questions = q || [];
-  if (isSd) renderSystemDesignContent(state.questions, state.sections, topic, true);
-  else renderTopicContent(state.questions, state.sections, topic, true);
-}
-function formatUpdated(iso) {
-  if (!iso) return { label: "Recently", full: "" };
-  const d = new Date(iso);
-  if (isNaN(d)) return { label: "Recently", full: "" };
-  const diffDays = Math.floor((Date.now() - d.getTime()) / 864e5);
-  const full = d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-  const label =
-    diffDays <= 0
-      ? "Today"
-      : diffDays === 1
-        ? "Yesterday"
-        : diffDays < 7
-          ? `${diffDays}d ago`
-          : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-  return { label, full };
-}
-const touchTopicUpdated = (tid) => {
-  if (!tid) return;
-  const now = new Date().toISOString();
-  const loc = state.topics.find((t) => t.id === tid);
-  if (loc) loc.updated_at = now;
-  sb.from("topics").update({ updated_at: now }).eq("id", tid).eq("user_id", state.user.id).then(() => {}, () => {});
-};
+
 function renderTopicContent(questions, sections, topic, ro) {
   const content = $("content"),
-    plural = (n, w) => `${n} ${w}${n !== 1 ? "s" : ""}`;
-  const upd = formatUpdated(topic.updated_at || topic.created_at);
-  const pubBadge = topic._shared
-    ? `<span class="badge badge-blue">${ic(PEOPLE, 2.2, 11)} Shared by ${esc(topic._owner || "someone")} · ${topic._perm === "edit" ? "Can edit" : "View only"}</span>`
-    : topic.is_public
-      ? `<span class="badge badge-green">${ic('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>', 2.2, 11)} Public${topic._author ? ` · by ${esc(topic._author)}` : ""}</span><span class="badge badge-neutral" title="${escAttr(upd.full)}">Updated ${esc(upd.label)}</span>`
-      : `<span class="badge badge-yellow">${ic(P.lock, 2.2, 11)} Private</span>`;
+    pubBadge = topicMetaBadge(topic);
   const grouped = { __none__: [] };
   sections.forEach((s) => (grouped[s.id] = []));
   questions.forEach((q) =>
@@ -839,7 +873,7 @@ function renderTopicContent(questions, sections, topic, ro) {
     })
     .join("");
   const un = grouped.__none__;
-  if (un.length || !sections.length)
+  if (un.length || !sections.length) {
     html += block(
       "__none__",
       " unsectioned",
@@ -850,6 +884,7 @@ function renderTopicContent(questions, sections, topic, ro) {
         ? un.map((q, i) => renderQCard(q, i + 1, ro, null)).join("")
         : `<div class="section-empty">All questions are assigned to sections.</div>`,
     );
+  }
   if (!questions.length && !sections.length) {
     content.innerHTML = `<div class="topic-meta">${pubBadge}</div><div class="empty-state">${ic('<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', 1.4, 48)}<h2>No questions yet</h2><p>${ro ? "This topic has no questions." : 'Click "Add Question" to get started, or "Add Section" to organise by category.'}</p>${ro ? "" : `<button class="btn btn-primary" onclick="openEditor(null,'${topic.id}')">${ic(P.plus, 2.2, 14)} Add first question</button>`}</div>`;
     return;
@@ -886,56 +921,66 @@ function renderTopicContent(questions, sections, topic, ro) {
   updateProgressUI();
   applyStatusFilter();
 }
-const sdStatusLabel = (s) =>
-  s === "mastered" ? "Revised" : s === "review" ? "In Progress" : "To Read";
+
 async function renderSystemDesignContent(concepts, sections, topic, ro) {
   const content = $("content"),
-    plural = (n, w) => `${n} ${w}${n !== 1 ? "s" : ""}`,
-    upd = formatUpdated(topic.updated_at || topic.created_at);
-  const pubBadge = topic._shared
-    ? `<span class="badge badge-blue">${ic(PEOPLE, 2.2, 11)} Shared by ${esc(topic._owner || "someone")} · ${topic._perm === "edit" ? "Can edit" : "View only"}</span>`
-    : topic.is_public
-      ? `<span class="badge badge-green">${ic('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>', 2.2, 11)} Public${topic._author ? ` · by ${esc(topic._author)}` : ""}</span><span class="badge badge-neutral" title="${escAttr(upd.full)}">Updated ${esc(upd.label)}</span>`
-      : `<span class="badge badge-yellow">${ic(P.lock, 2.2, 11)} Private</span>`;
+    pubBadge = topicMetaBadge(topic);
   content.onclick = null;
   if (!concepts.length && !sections.length) {
-    content.innerHTML = `<div class="topic-meta">${pubBadge}</div><div class="empty-state">${ic('<rect x="2" y="3" width="8" height="6" rx="1.5"/><rect x="14" y="3" width="8" height="6" rx="1.5"/><rect x="8" y="15" width="8" height="6" rx="1.5"/><path d="M6 9v3h12V9M12 12v3"/>', 1.4, 48)}<h2>No concepts yet</h2><p>${ro ? "This module has no concepts yet." : 'Click "Add Concept" to write your first System Design note, or "Add Section" to group topics.'}</p>${ro ? "" : `<button class="btn btn-primary" onclick="openEditor(null,'${topic.id}')">${ic(P.plus, 2.2, 14)} Add first concept</button>`}</div>`;
+    content.innerHTML = `<div class="topic-meta">${pubBadge}</div><div class="empty-state">${ic(P.sd, 1.4, 48)}<h2>No concepts yet</h2><p>${ro ? "This module has no concepts yet." : 'Click "Add Concept" to write your first System Design note, or "Add Section" to group topics.'}</p>${ro ? "" : `<button class="btn btn-primary" onclick="openEditor(null,'${topic.id}')">${ic(P.plus, 2.2, 14)} Add first concept</button>`}</div>`;
     return;
   }
-  const secMap = new Map(sections.map((s) => [s.id, s.name])),
-    ordered = [
-      ...sections.flatMap((s) => concepts.filter((c) => c.section_id === s.id)),
-      ...concepts.filter((c) => !c.section_id || !secMap.has(c.section_id)),
-    ];
+  const secMap = new Map(sections.map((s) => [s.id, s.name]));
+  const ordered = [
+    ...sections.flatMap((s) => concepts.filter((c) => c.section_id === s.id)),
+    ...concepts.filter((c) => !c.section_id || !secMap.has(c.section_id)),
+  ];
   if (!ordered.some((c) => c.id === state.activeConceptId))
     state.activeConceptId = ordered[0]?.id || null;
-  const doneCnt = ordered.filter((c) => getQStatus(c.id) === "mastered").length,
-    pct = ordered.length ? Math.round((doneCnt / ordered.length) * 100) : 0;
-  const f = state.statusFilter,
-    visible = ordered.filter((c) => f === "all" || getQStatus(c.id) === f);
-  const renderNavGroup = (label, items) =>
-    items.length
-      ? `<div class="sd-sec-lbl"><span>${esc(label)}</span><span>${items.length}</span></div>` +
-        items
-          .map(
-            (c) =>
-              `<div class="sd-item${c.id === state.activeConceptId ? " active" : ""}" data-cid="${c.id}"><span class="sd-dot" data-s="${getQStatus(c.id)}"></span><span class="truncate">${esc(c.question)}</span></div>`,
-          )
-          .join("")
-      : "";
-  const navHtml =
-    sections
-      .map((s) =>
-        renderNavGroup(
-          s.name,
-          visible.filter((c) => c.section_id === s.id),
-        ),
-      )
-      .join("") +
-    renderNavGroup(
-      sections.length ? "General" : "Concepts",
-      visible.filter((c) => !c.section_id || !secMap.has(c.section_id)),
+
+  const renderNavList = () => {
+    const f = state.statusFilter,
+      visible = ordered.filter((c) => f === "all" || getQStatus(c.id) === f);
+    const doneCnt = ordered.filter(
+        (c) => getQStatus(c.id) === "mastered",
+      ).length,
+      pct = ordered.length ? Math.round((doneCnt / ordered.length) * 100) : 0;
+    const grp = (lbl, items) =>
+      items.length
+        ? `<div class="sd-sec-lbl"><span>${esc(lbl)}</span><span>${items.length}</span></div>` +
+          items
+            .map(
+              (c) =>
+                `<div class="sd-item${c.id === state.activeConceptId ? " active" : ""}" data-cid="${c.id}"><span class="sd-dot" data-s="${getQStatus(c.id)}"></span><span class="truncate">${esc(c.question)}</span></div>`,
+            )
+            .join("")
+        : "";
+    const html =
+      sections
+        .map((s) =>
+          grp(
+            s.name,
+            visible.filter((c) => c.section_id === s.id),
+          ),
+        )
+        .join("") +
+      grp(
+        sections.length ? "General" : "Concepts",
+        visible.filter((c) => !c.section_id || !secMap.has(c.section_id)),
+      );
+    if ($("sd-nav-list"))
+      $("sd-nav-list").innerHTML =
+        html ||
+        '<div style="padding:12px;font-size:.8rem;color:var(--text-3)">No concepts match filter.</div>';
+    if ($("sd-rev-txt"))
+      $("sd-rev-txt").textContent =
+        `${doneCnt}/${ordered.length} revised (${pct}%)`;
+    if ($("sd-rev-fill")) $("sd-rev-fill").style.width = `${pct}%`;
+    $$(".filter-pill", content).forEach((p) =>
+      p.classList.toggle("active", p.dataset.filter === f),
     );
+  };
+
   content.innerHTML = `<div class="topic-meta">${pubBadge}<span class="badge badge-blue">${plural(concepts.length, "concept")}</span>${sections.length ? `<span class="badge badge-neutral">${plural(sections.length, "section")}</span>` : ""}${topic.description ? `<span style="font-size:.82rem;color:var(--text-3)">${esc(topic.description)}</span>` : ""}</div><div class="sd-shell"><aside class="sd-nav"><div class="sd-nav-head"><div class="filter-pills">${[
     ["all", "All"],
     ["unseen", "To Read"],
@@ -944,9 +989,12 @@ async function renderSystemDesignContent(concepts, sections, topic, ro) {
   ]
     .map(
       ([k, l]) =>
-        `<button type="button" class="filter-pill${f === k ? " active" : ""}" data-filter="${k}">${l}</button>`,
+        `<button type="button" class="filter-pill" data-filter="${k}">${l}</button>`,
     )
-    .join("")}</div><div class="study-progress-summary"><span>${doneCnt}/${ordered.length} revised (${pct}%)</span><div class="mini-progress-track"><div class="mini-progress-fill" style="width:${pct}%"></div></div></div></div><div id="sd-nav-list">${navHtml || '<div style="padding:12px;font-size:.8rem;color:var(--text-3)">No concepts match filter.</div>'}</div></aside><section class="sd-reader" id="sd-reader"></section></div>`;
+    .join(
+      "",
+    )}</div><div class="study-progress-summary"><span id="sd-rev-txt"></span><div class="mini-progress-track"><div class="mini-progress-fill" id="sd-rev-fill"></div></div></div></div><div id="sd-nav-list"></div></aside><section class="sd-reader" id="sd-reader"></section></div>`;
+  renderNavList();
 
   const renderConcept = async (cid) => {
     state.activeConceptId = cid;
@@ -963,10 +1011,10 @@ async function renderSystemDesignContent(concepts, sections, topic, ro) {
       prev = ordered[idx - 1],
       next = ordered[idx + 1],
       st = getQStatus(c.id),
-      secName = secMap.get(c.section_id) || "",
-      acts = ro
-        ? ""
-        : `<button type="button" class="btn-icon sd-ask" title="Ask AI">${ic(SPARK)}</button><button type="button" class="btn-icon sd-move" title="Move to section">${ic('<path d="M5 9l4-4 4 4"/><path d="M9 5v14"/><path d="M19 15l-4 4-4-4"/><path d="M15 19V5"/>')}</button><button type="button" class="btn-icon sd-edit" title="Edit">${ic(P.edit)}</button><button type="button" class="btn-icon sd-del" title="Delete">${ic(TR('<path d="M10 11v6M14 11v6"/>'))}</button>`;
+      secName = secMap.get(c.section_id) || "";
+    const acts = ro
+      ? ""
+      : `<button type="button" class="btn-icon sd-ask" title="Ask AI">${ic(P.spark)}</button><button type="button" class="btn-icon sd-move" title="Move to section">${ic(P.move)}</button><button type="button" class="btn-icon sd-edit" title="Edit">${ic(P.edit)}</button><button type="button" class="btn-icon sd-del" title="Delete">${ic(TR('<path d="M10 11v6M14 11v6"/>'))}</button>`;
     reader.innerHTML = `<div class="sd-reader-head"><div><div class="flex items-center gap-1" style="margin-bottom:6px;flex-wrap:wrap">${secName ? `<span class="badge badge-neutral">${esc(secName)}</span>` : ""}<button type="button" class="q-status" id="sd-status-btn" data-status="${st}" title="Click to cycle revision status">${ic(st === "mastered" ? P.check : '<circle cx="12" cy="12" r="9"/>', 2.2)}<span>${sdStatusLabel(st)}</span></button></div><h2 class="sd-reader-title">${esc(c.question)}</h2></div><div class="flex items-center gap-1">${acts}</div></div><div id="sd-toc" class="sd-toc hidden"></div><div id="sd-article" class="md-body"></div><div class="sd-pager">${prev ? `<button type="button" class="btn btn-ghost btn-sm" data-jump="${prev.id}">← ${esc(prev.question)}</button>` : "<span></span>"}${next ? `<button type="button" class="btn btn-ghost btn-sm" data-jump="${next.id}">${esc(next.question)} →</button>` : ""}</div>`;
     const art = $("sd-article");
     if ((c.answer || "").trim()) {
@@ -978,22 +1026,21 @@ async function renderSystemDesignContent(concepts, sections, topic, ro) {
           `<span class="sd-toc-lbl">Contents</span>` +
           hs
             .map((h, i) => {
-              const hid = `sd-h-${i}`;
-              h.id = hid;
-              return `<a href="#${hid}" data-hid="${hid}">${esc(h.textContent)}</a>`;
+              h.id = `sd-h-${i}`;
+              return `<a href="#sd-h-${i}" data-hid="sd-h-${i}">${esc(h.textContent)}</a>`;
             })
             .join("");
         toc.classList.remove("hidden");
       }
-    } else {
+    } else
       art.innerHTML = `<p style="color:var(--text-3)">No notes written yet.${ro ? "" : " Click Edit to start writing."}</p>`;
-    }
   };
+
   content.onclick = async (e) => {
     const fp = e.target.closest(".filter-pill");
     if (fp) {
       state.statusFilter = fp.dataset.filter;
-      return renderSystemDesignContent(concepts, sections, topic, ro);
+      return renderNavList();
     }
     const item = e.target.closest(".sd-item");
     if (item) return renderConcept(item.dataset.cid);
@@ -1006,7 +1053,10 @@ async function renderSystemDesignContent(concepts, sections, topic, ro) {
     const tocLnk = e.target.closest("#sd-toc a");
     if (tocLnk) {
       e.preventDefault();
-      $(tocLnk.dataset.hid)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      $(tocLnk.dataset.hid)?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
       return;
     }
     const cId = state.activeConceptId;
@@ -1017,24 +1067,32 @@ async function renderSystemDesignContent(concepts, sections, topic, ro) {
       if (n === "unseen") delete state.progress[cId];
       else state.progress[cId] = n;
       saveProgress();
-      return renderSystemDesignContent(concepts, sections, topic, ro);
+      const sbBtn = $("sd-status-btn");
+      if (sbBtn) {
+        sbBtn.dataset.status = n;
+        sbBtn.innerHTML = `${ic(n === "mastered" ? P.check : '<circle cx="12" cy="12" r="9"/>', 2.2)}<span>${sdStatusLabel(n)}</span>`;
+      }
+      renderNavList();
+      return;
     }
     if (ro) return;
     if (e.target.closest(".sd-ask")) return openAskAI("q", cId);
     if (e.target.closest(".sd-edit")) return openEditor(cId, topic.id);
     if (e.target.closest(".sd-del")) return deleteQuestion(cId);
-    if (e.target.closest(".sd-move")) {
-      const c = ordered.find((x) => x.id === cId);
-      return openMoveModal(cId, c?.section_id || "");
-    }
+    if (e.target.closest(".sd-move"))
+      return openMoveModal(
+        cId,
+        ordered.find((x) => x.id === cId)?.section_id || "",
+      );
   };
   await renderConcept(state.activeConceptId);
 }
+
 function renderQCard(q, num, ro, sid) {
   const status = getQStatus(q.id),
     actions = ro
       ? ""
-      : `<div class="q-actions"><button class="btn-icon q-ask" data-id="${q.id}" title="Ask AI about this answer">${ic(SPARK)}</button><button class="btn-icon q-move" data-id="${q.id}" data-section="${sid || ""}" title="Move to section">${ic('<path d="M5 9l4-4 4 4"/><path d="M9 5v14"/><path d="M19 15l-4 4-4-4"/><path d="M15 19V5"/>')}</button><button class="btn-icon q-edit" data-id="${q.id}" title="Edit">${ic(P.edit)}</button><button class="btn-icon q-delete" data-id="${q.id}" title="Delete">${ic(TR('<path d="M10 11v6M14 11v6"/>'))}</button></div>`;
+      : `<div class="q-actions"><button class="btn-icon q-ask" data-id="${q.id}" title="Ask AI about this answer">${ic(P.spark)}</button><button class="btn-icon q-move" data-id="${q.id}" data-section="${sid || ""}" title="Move to section">${ic(P.move)}</button><button class="btn-icon q-edit" data-id="${q.id}" title="Edit">${ic(P.edit)}</button><button class="btn-icon q-delete" data-id="${q.id}" title="Delete">${ic(TR('<path d="M10 11v6M14 11v6"/>'))}</button></div>`;
   return `<div class="q-card" data-id="${q.id}"><div class="q-header"><div class="q-num">${num}</div><div class="q-text">${renderQuestionMd(q.question)}</div><div class="q-controls"><button class="q-status" data-status="${status}" title="Click to cycle study status (M)">${statusMarkup(status)}</button>${actions}${ic('<polyline points="9 18 15 12 9 6"/>', 2.2, 16, "q-chevron")}</div></div><div class="q-answer-wrap"><div class="q-answer"><div class="q-answer-inner md-body" data-md="${escAttr(q.answer || "")}"><div class="spinner" style="width:18px;height:18px"></div></div></div></div></div>`;
 }
 const toggleSection = (b) => {
@@ -1053,10 +1111,10 @@ function setFocusedCard(card, kb = false) {
   state.focusedCardId = card ? card.dataset.id : null;
 }
 const getVisibleCards = () => [
-    ...$$(".section-block:not(.collapsed) .q-card:not(.filtered-out)"),
-  ],
-  anyModalOpen = () =>
-    [...$$(".modal-backdrop")].some((m) => !m.classList.contains("hidden"));
+  ...$$(".section-block:not(.collapsed) .q-card:not(.filtered-out)"),
+];
+const anyModalOpen = () =>
+  [...$$(".modal-backdrop")].some((m) => !m.classList.contains("hidden"));
 function closeAllModals() {
   $$(".modal-backdrop").forEach((m) => m.classList.add("hidden"));
   $("editor-modal").classList.remove("fullscreen");
@@ -1096,7 +1154,7 @@ document.addEventListener("keydown", async (e) => {
       $("dsa-search")?.select();
       return;
     }
-    if (state.mode !== "qa") return;
+    if (state.mode !== "qa" && state.mode !== "sd") return;
     e.preventDefault();
     if (state.zenMode) toggleZenMode(false);
     openSidebar();
@@ -1131,15 +1189,15 @@ document.addEventListener("keydown", async (e) => {
     if (!cards.length) return;
     e.preventDefault();
     const idx = cards.findIndex((c) => c.dataset.id === state.focusedCardId),
-      dir = K === "j" ? 1 : -1,
-      t =
-        cards[
-          idx === -1
-            ? dir > 0
-              ? 0
-              : cards.length - 1
-            : (idx + dir + cards.length) % cards.length
-        ];
+      dir = K === "j" ? 1 : -1;
+    const t =
+      cards[
+        idx === -1
+          ? dir > 0
+            ? 0
+            : cards.length - 1
+          : (idx + dir + cards.length) % cards.length
+      ];
     setFocusedCard(t, true);
     t.scrollIntoView({ behavior: "smooth", block: "center" });
     return;
@@ -1223,18 +1281,17 @@ function openMoveModal(qId, cur) {
     const c = id === cur || (id === "" && !cur);
     return `<div class="move-section-item${c ? " current" : ""}" data-section-id="${id}">${lbl}${c ? ' <span style="font-size:.72rem;color:var(--text-3)">(current)</span>' : ""}</div>`;
   };
-  const list = $("move-section-list");
-  list.innerHTML =
+  $("move-section-list").innerHTML =
     item("", "<span>— None (Unsectioned) —</span>") +
     state.sections.map((s) => item(s.id, esc(s.name))).join("");
-  $$(".move-section-item:not(.current)", list).forEach((i) =>
-    i.addEventListener("click", () =>
-      doMoveQuestion(qId, i.dataset.sectionId || null),
-    ),
-  );
   show("move-modal");
 }
 $("move-cancel").onclick = () => hide("move-modal");
+$("move-section-list").addEventListener("click", (e) => {
+  const item = e.target.closest(".move-section-item:not(.current)");
+  if (item && state.movingQId)
+    doMoveQuestion(state.movingQId, item.dataset.sectionId || null);
+});
 async function doMoveQuestion(qId, sid) {
   const { error } = await sb
     .from("questions")
@@ -1266,7 +1323,7 @@ expandBtn.addEventListener("click", () => {
 });
 function updateQuestionTitlePreview() {
   const v = $("q-title-input").value,
-    on = !!v.trim() && /[`*_~\[\]#]/.test(v);
+    on = !!v.trim() && /[`*_~[\]#]/.test(v);
   if (on) $("q-title-preview").innerHTML = renderQuestionMd(v);
   $("q-title-preview-wrap").classList.toggle("hidden", !on);
 }
@@ -1275,19 +1332,18 @@ function updateEditorStats() {
   const v = $("answer-editor").value,
     t = v.trim(),
     w = t ? t.split(/\s+/).length : 0;
-  $("editor-word-count").textContent = `${w} word${w !== 1 ? "s" : ""}`;
-  $("editor-char-count").textContent =
-    `${v.length} char${v.length !== 1 ? "s" : ""}`;
+  $("editor-word-count").textContent = plural(w, "word");
+  $("editor-char-count").textContent = plural(v.length, "char");
 }
 function openEditor(qId, tid) {
   state.editingQId = qId;
   state.editingTopicId = tid;
   const ti = $("q-title-input"),
     ta = $("answer-editor"),
-    sel = $("q-section-select"),
-    topic = state.topics.find((t) => t.id === tid) || state.activeTopicObj,
-    isSd = isSDTopic(topic),
-    q = qId ? state.questions.find((x) => x.id === qId) : null;
+    sel = $("q-section-select");
+  const topic = state.topics.find((t) => t.id === tid) || state.activeTopicObj,
+    isSd = isSDTopic(topic);
+  const q = qId ? state.questions.find((x) => x.id === qId) : null;
   $("editor-modal").classList.toggle("is-sd", isSd);
   $("editor-mode-label").textContent = qId
     ? isSd
@@ -1319,7 +1375,7 @@ async function updatePreview() {
   const el = $("editor-preview"),
     md = $("answer-editor").value;
   if (md.trim()) return renderMdWithMermaid(el, md);
-  el.innerHTML = `<div class="editor-preview-empty">${ic('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>', 1.5, 28)}<span>Live Markdown &amp; Mermaid preview will appear here as you type.</span></div>`;
+  el.innerHTML = `<div class="editor-preview-empty">${ic(P.doc, 1.5, 28)}<span>Live Markdown &amp; Mermaid preview will appear here as you type.</span></div>`;
 }
 const ae = $("answer-editor");
 ae.addEventListener("input", () => {
@@ -1355,11 +1411,14 @@ function closeEditor() {
 $("editor-close").onclick = $("editor-cancel").onclick = closeEditor;
 $("editor-save").onclick = async () => {
   const question = $("q-title-input").value.trim(),
-    answer = $("answer-editor").value.trim(),
-    section_id = $("q-section-select").value || null,
+    answer = $("answer-editor").value.trim();
+  const section_id = $("q-section-select").value || null,
     isSd = $("editor-modal").classList.contains("is-sd");
   if (!question)
-    return toast(isSd ? "Please enter a concept title" : "Please enter a question", "err");
+    return toast(
+      isSd ? "Please enter a concept title" : "Please enter a question",
+      "err",
+    );
   const btn = $("editor-save"),
     topicId = state.editingTopicId,
     qId = state.editingQId;
@@ -1403,11 +1462,10 @@ $("editor-save").onclick = async () => {
         ? "Concept added"
         : "Question added",
   );
-  touchTopicUpdated(topicId);
+  touchTopicUpdated(topicId, qId ? 0 : 1);
   closeEditor();
   saveExpandedState();
   await loadTopic(topicId);
-  await loadTopics();
 };
 $$(".tb-btn").forEach((b) =>
   b.addEventListener("click", () => {
@@ -1470,17 +1528,18 @@ async function deleteQuestion(id) {
   delete state.progress[id];
   saveProgress();
   toast(isSd ? "Concept deleted" : "Question deleted");
-  touchTopicUpdated(state.currentTopicId);
+  touchTopicUpdated(state.currentTopicId, -1);
   saveExpandedState();
   await loadTopic(state.currentTopicId);
-  await loadTopics();
 }
 
 $("new-topic-btn").onclick = () =>
   openTopicModal(null, state.mode === "sd" ? "sd" : "qa");
 function openTopicModal(topic = null, kind = null) {
-  const k = topic ? topic.kind || "qa" : kind || (state.mode === "sd" ? "sd" : "qa");
-  const isSd = k === "sd";
+  const k = topic
+      ? topic.kind || "qa"
+      : kind || (state.mode === "sd" ? "sd" : "qa"),
+    isSd = k === "sd";
   state.editingTopicId = topic?.id || null;
   state.editingTopicKind = k;
   $("topic-modal-title").textContent = topic
@@ -1529,13 +1588,20 @@ async function saveTopicModal() {
   if (btn.disabled) return;
   const origTxt = btn.textContent,
     id = state.editingTopicId,
-    k = state.editingTopicKind,
-    payload = k === "sd" ? { name, description, is_public, kind: "sd" } : { name, description, is_public };
+    k = state.editingTopicKind;
+  const payload =
+    k === "sd"
+      ? { name, description, is_public, kind: "sd" }
+      : { name, description, is_public };
   btn.disabled = true;
   btn.innerHTML = spin(13);
   const { data: created, error } = await (id
     ? sb.from("topics").update(payload).eq("id", id).select("*").single()
-    : sb.from("topics").insert({ ...payload, user_id: state.user.id }).select("*").single());
+    : sb
+        .from("topics")
+        .insert({ ...payload, user_id: state.user.id })
+        .select("*")
+        .single());
   btn.disabled = false;
   btn.textContent = origTxt;
   if (error) {
@@ -1556,10 +1622,13 @@ async function saveTopicModal() {
         : "Topic created",
   );
   hide("topic-modal");
-  await loadTopics();
+  pubCache = null;
   const targetId = id || created?.id;
-  if (targetId && !state.topics.some((t) => t.id === targetId) && created) {
-    state.topics.push({ ...created, questions: [{ count: 0 }] });
+  if (created) {
+    const existing = state.topics.find((t) => t.id === created.id);
+    if (existing) Object.assign(existing, created);
+    else state.topics.push({ ...created, questions: [{ count: 0 }] });
+    state.topicsLoaded = true;
     renderTopicsList();
   }
   if (targetId) await loadTopic(targetId);
@@ -1573,8 +1642,8 @@ $("topic-name").addEventListener("keydown", (e) => {
 });
 async function deleteTopic(id) {
   const topic = state.topics.find((t) => t.id === id),
-    isSd = isSDTopic(topic) || state.editingTopicKind === "sd",
-    lbl = isSd ? "module" : "topic",
+    isSd = isSDTopic(topic) || state.editingTopicKind === "sd";
+  const lbl = isSd ? "module" : "topic",
     tName = topic?.name || "";
   if (
     !(await showConfirm(
@@ -1609,6 +1678,7 @@ async function deleteTopic(id) {
   state.topics = state.topics.filter((t) => t.id !== id);
   state.currentTopicId = null;
   state.activeTopicObj = null;
+  pubCache = null;
   hide("topic-modal");
   showWelcome(isSd ? "sd" : "qa");
   toast(`${isSd ? "Module" : "Topic"}${tName ? ` "${tName}"` : ""} deleted`);
@@ -1623,12 +1693,9 @@ function showWelcome(mode = "qa") {
   $("header-actions").innerHTML = "";
   const list = modeTopics(),
     tc = list.length,
-    tq = list.reduce((a, t) => a + (t.questions?.[0]?.count ?? 0), 0),
-    icon = isSd
-      ? '<rect x="2" y="3" width="8" height="6" rx="1.5"/><rect x="14" y="3" width="8" height="6" rx="1.5"/><rect x="8" y="15" width="8" height="6" rx="1.5"/><path d="M6 9v3h12V9M12 12v3"/>'
-      : '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>';
+    tq = list.reduce((a, t) => a + (t.questions?.[0]?.count ?? 0), 0);
   $("content").innerHTML =
-    `<div class="empty-state" style="gap:16px"><div class="dash-icon" style="width:56px;height:56px">${ic(icon, 1.8, 26)}</div><div><h2>${isSd ? "System Design Knowledge Base" : "Your Interview Q&amp;A Hub"}</h2><p style="margin-top:8px">${tc ? `You have <strong>${tc}</strong> ${isSd ? "module" : "topic"}${tc > 1 ? "s" : ""} and <strong>${tq}</strong> ${isSd ? "concept" : "question"}${tq !== 1 ? "s" : ""}. Pick one from the left pane or create a new one.` : isSd ? "No System Design modules yet. Create your first module to start documenting concepts." : "No topics yet. Create your first topic to start."}</p></div><button class="btn btn-primary" onclick="openTopicModal(null,'${isSd ? "sd" : "qa"}')">${ic(P.plus, 2.2, 14)} ${tc ? (isSd ? "New Module" : "New Topic") : isSd ? "Create first module" : "Create first topic"}</button></div>`;
+    `<div class="empty-state" style="gap:16px"><div class="dash-icon" style="width:56px;height:56px">${ic(isSd ? P.sd : P.doc, 1.8, 26)}</div><div><h2>${isSd ? "System Design Knowledge Base" : "Your Interview Q&amp;A Hub"}</h2><p style="margin-top:8px">${tc ? `You have <strong>${tc}</strong> ${isSd ? "module" : "topic"}${tc > 1 ? "s" : ""} and <strong>${tq}</strong> ${isSd ? "concept" : "question"}${tq !== 1 ? "s" : ""}. Pick one from the left pane or create a new one.` : isSd ? "No System Design modules yet. Create your first module to start documenting concepts." : "No topics yet. Create your first topic to start."}</p></div><button class="btn btn-primary" onclick="openTopicModal(null,'${isSd ? "sd" : "qa"}')">${ic(P.plus, 2.2, 14)} ${tc ? (isSd ? "New Module" : "New Topic") : isSd ? "Create first module" : "Create first topic"}</button></div>`;
 }
 
 // ── SEARCH, SIDEBAR & NAV ─────────────────────────────────
@@ -1641,8 +1708,8 @@ $("search-input").addEventListener("input", (e) => {
 });
 async function doSearch(q) {
   const el = $("topics-list"),
-    tids = modeTopics().map((t) => t.id),
-    none = `<div style="padding:12px;font-size:.82rem;color:var(--text-3)">No results for "${esc(q)}"</div>`;
+    tids = modeTopics().map((t) => t.id);
+  const none = `<div style="padding:12px;font-size:.82rem;color:var(--text-3)">No results for "${esc(q)}"</div>`;
   if (!tids.length) return (el.innerHTML = none);
   const { data } = await sb
     .from("questions")
@@ -1657,32 +1724,36 @@ async function doSearch(q) {
         `<div class="search-result-q" data-qid="${r.id}" data-tid="${r.topic_id}"><div class="srq-topic">${esc(r.topics?.name || "")}</div><div class="srq-text">${DOMPurify.sanitize(marked.parseInline(r.question || ""))}</div></div>`,
     )
     .join("");
-  $$(".search-result-q", el).forEach((item) =>
-    item.addEventListener("click", async () => {
-      const { qid, tid } = item.dataset;
-      $("search-input").value = "";
-      renderTopicsList();
-      closeSidebar();
-      await loadTopic(tid, qid);
-      const card = document.querySelector(`.q-card[data-id="${qid}"]`);
-      if (!card) return;
-      const sec = card.closest(".section-block");
-      if (sec?.classList.contains("collapsed")) toggleSection(sec);
-      setFocusedCard(card, false);
-      if (!card.classList.contains("open")) await toggleQCard(card);
-      setTimeout(
-        () => card.scrollIntoView({ behavior: "smooth", block: "center" }),
-        80,
-      );
-    }),
-  );
 }
+$("topics-list").addEventListener("click", async (e) => {
+  const ti = e.target.closest(".topic-item");
+  if (ti) {
+    closeSidebar();
+    return loadTopic(ti.dataset.id);
+  }
+  const sq = e.target.closest(".search-result-q");
+  if (!sq) return;
+  const { qid, tid } = sq.dataset;
+  $("search-input").value = "";
+  renderTopicsList();
+  closeSidebar();
+  await loadTopic(tid, qid);
+  const card = document.querySelector(`.q-card[data-id="${qid}"]`);
+  if (!card) return;
+  const sec = card.closest(".section-block");
+  if (sec?.classList.contains("collapsed")) toggleSection(sec);
+  setFocusedCard(card, false);
+  if (!card.classList.contains("open")) await toggleQCard(card);
+  setTimeout(
+    () => card.scrollIntoView({ behavior: "smooth", block: "center" }),
+    80,
+  );
+});
+
 const openSidebar = () =>
-    ["sidebar", "sidebar-overlay"].forEach((i) => $(i).classList.add("open")),
-  closeSidebar = () =>
-    ["sidebar", "sidebar-overlay"].forEach((i) =>
-      $(i).classList.remove("open"),
-    );
+  ["sidebar", "sidebar-overlay"].forEach((i) => $(i).classList.add("open"));
+const closeSidebar = () =>
+  ["sidebar", "sidebar-overlay"].forEach((i) => $(i).classList.remove("open"));
 $("open-sidebar").onclick = openSidebar;
 $("close-sidebar").onclick = $("sidebar-overlay").onclick = closeSidebar;
 $("nav-dashboard").onclick = () => {
@@ -1705,7 +1776,11 @@ $("signout-btn").onclick = async () => {
   await sb.auth.signOut();
   state.user = null;
   state.topics = [];
+  state.topicsLoaded = false;
   state.currentTopicId = null;
+  dsa = [];
+  dsaLoaded = false;
+  pubCache = null;
   clearAuthFields();
   showAuthScreen("login");
 };
@@ -1722,9 +1797,11 @@ sb.auth.onAuthStateChange((ev, session) => {
   }
 });
 
-// ── DASHBOARD & ENHANCED PRACTICE DSA STUDIO ──────────────
+// ── DASHBOARD & PRACTICE DSA STUDIO ───────────────────────
 let dsa = [],
-  dsaEditId = null;
+  dsaLoaded = false,
+  dsaEditId = null,
+  pubCache = null;
 const DSA_GAP = { 1: 1, 2: 3, 3: 7, 4: 14, 5: 30 };
 const COMMON_ALGOS = [
   "Two Pointers",
@@ -1806,6 +1883,7 @@ async function loadDsa() {
     .eq("user_id", state.user.id);
   if (error) return error.message;
   dsa = data || [];
+  dsaLoaded = true;
   sortDsa();
   return null;
 }
@@ -1822,38 +1900,53 @@ const mkInsightBars = (obj, asc, limit, key) =>
     )
     .join("");
 
-async function showDashboard() {
+function updateDashTopicStats() {
+  const qaList = state.topics.filter((t) => !isSDTopic(t)),
+    sdList = state.topics.filter(isSDTopic);
+  const cntQ = (arr) =>
+    arr.reduce((a, t) => a + (t.questions?.[0]?.count ?? 0), 0);
+  if ($("dash-qa-stat"))
+    $("dash-qa-stat").textContent = state.topicsLoaded
+      ? `${plural(qaList.length, "topic")} · ${plural(cntQ(qaList), "question")}`
+      : "Loading…";
+  if ($("dash-sd-stat"))
+    $("dash-sd-stat").textContent = state.topicsLoaded
+      ? `${plural(sdList.length, "module")} · ${plural(cntQ(sdList), "concept")}`
+      : "Loading…";
+}
+function showDashboard() {
   setAppMode("dashboard");
   state.currentTopicId = null;
   state.activeTopicObj = null;
-  renderTopicsList();
   $("header-title").textContent = "Home";
   $("header-actions").innerHTML = "";
-  const qaList = state.topics.filter((t) => !isSDTopic(t)),
-    sdList = state.topics.filter(isSDTopic),
-    cntQ = (arr) => arr.reduce((a, t) => a + (t.questions?.[0]?.count ?? 0), 0),
-    h = new Date().getHours(),
-    greet = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  const h = new Date().getHours(),
+    greet =
+      h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
   const uName =
     state.user?.user_metadata?.full_name ||
     (state.user?.email || "").split("@")[0] ||
     "there";
-  const card = (icon, title, desc, stat, fn) =>
-    `<button class="dash-card" onclick="${fn}"><div class="dash-icon">${icon}</div><h3>${title}</h3><p>${desc}</p><span class="badge badge-blue">${stat}</span></button>`;
+  const card = (icon, title, desc, statId, fn) =>
+    `<button class="dash-card" onclick="${fn}"><div class="dash-icon">${icon}</div><h3>${title}</h3><p>${desc}</p><span class="badge badge-blue" id="${statId}">Loading…</span></button>`;
   $("content").innerHTML =
-    `<div class="dash-hero"><div><div class="dash-hero-title">${greet}, ${esc(uName)}</div><div class="dash-hero-sub">Your Microsoft-inspired PrepVault workspace for interview Q&amp;A, system design, and DSA.</div></div><div class="dash-hero-actions"><button class="btn btn-ghost btn-sm" onclick="openTopicModal(null,'qa')">${ic(P.plus, 2.2, 14)} New Topic</button><button class="btn btn-ghost btn-sm" onclick="openTopicModal(null,'sd')">${ic(P.plus, 2.2, 14)} New Module</button><button class="btn btn-primary btn-sm" onclick="showDSA().then(()=>openDsaModal())">${ic(P.plus, 2.2, 14)} New DSA Problem</button></div></div><div class="dash-grid">${card(ic('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>', 1.9, 22), "Interview Q&amp;A", "Store and revise interview questions and Markdown/Mermaid answers organised by topic and section.", `${qaList.length} topic${qaList.length !== 1 ? "s" : ""} · ${cntQ(qaList)} question${cntQ(qaList) !== 1 ? "s" : ""}`, "showWelcome('qa')")}${card(ic('<rect x="2" y="3" width="8" height="6" rx="1.5"/><rect x="14" y="3" width="8" height="6" rx="1.5"/><rect x="8" y="15" width="8" height="6" rx="1.5"/><path d="M6 9v3h12V9M12 12v3"/>', 1.9, 22), "System Design", "Document topic-wise architecture guides, trade-offs, HLD case studies, and interactive Mermaid diagrams.", `${sdList.length} module${sdList.length !== 1 ? "s" : ""} · ${cntQ(sdList)} concept${cntQ(sdList) !== 1 ? "s" : ""}`, "showWelcome('sd')")}${card(ic('<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>', 1.9, 22), "Practice DSA", "Track coding problems by topic, algorithm, confidence levels, blind study mode, and spaced repetition.", '<span id="dash-dsa-stat">Loading…</span>', "showDSA()")}</div><div id="dash-public-topics"><div class="loading-center" style="padding:36px"><div class="spinner"></div></div></div>`;
-  const [err] = await Promise.all([loadDsa(), renderPublicTopics()]);
-  const el = $("dash-dsa-stat");
-  if (el)
-    el.textContent = err
-      ? "Setup needed"
-      : `${dsa.length} problem${dsa.length !== 1 ? "s" : ""} · ${dsa.filter((q) => q.next_review && q.next_review <= today()).length} due`;
+    `<div class="dash-hero"><div><div class="dash-hero-title">${greet}, ${esc(uName)}</div><div class="dash-hero-sub">Your Microsoft-inspired PrepVault workspace for interview Q&amp;A, system design, and DSA.</div></div><div class="dash-hero-actions"><button class="btn btn-ghost btn-sm" onclick="openTopicModal(null,'qa')">${ic(P.plus, 2.2, 14)} New Topic</button><button class="btn btn-ghost btn-sm" onclick="openTopicModal(null,'sd')">${ic(P.plus, 2.2, 14)} New Module</button><button class="btn btn-primary btn-sm" onclick="showDSA().then(()=>openDsaModal())">${ic(P.plus, 2.2, 14)} New DSA Problem</button></div></div><div class="dash-grid">${card(ic(P.doc, 1.9, 22), "Interview Q&amp;A", "Store and revise interview questions and Markdown/Mermaid answers organised by topic and section.", "dash-qa-stat", "showWelcome('qa')")}${card(ic(P.sd, 1.9, 22), "System Design", "Document topic-wise architecture guides, trade-offs, HLD case studies, and interactive Mermaid diagrams.", "dash-sd-stat", "showWelcome('sd')")}${card(ic('<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>', 1.9, 22), "Practice DSA", "Track coding problems by topic, algorithm, confidence levels, blind study mode, and spaced repetition.", "dash-dsa-stat", "showDSA()")}</div><div id="dash-public-topics"><div class="loading-center" style="padding:36px"><div class="spinner"></div></div></div>`;
+  updateDashTopicStats();
+  const syncDsaStat = (err) => {
+    const el = $("dash-dsa-stat");
+    if (el)
+      el.textContent = err
+        ? "Setup needed"
+        : `${plural(dsa.length, "problem")} · ${dsa.filter((q) => q.next_review && q.next_review <= today()).length} due`;
+  };
+  if (dsaLoaded) syncDsaStat(null);
+  loadDsa().then(syncDsaStat);
+  renderPublicTopics();
 }
 
 async function showDSA() {
   setAppMode("dsa");
   state.currentTopicId = null;
-  renderTopicsList();
   $("header-title").textContent = "Practice DSA";
   const ha = $("header-actions");
   ha.innerHTML = "";
@@ -1872,7 +1965,7 @@ async function showDSA() {
       1.9,
       14,
     ) + " Random Pick",
-    () => openRandomPractice(),
+    openRandomPractice,
     "Pick a random problem from current filter",
   );
   mk(
@@ -1882,7 +1975,7 @@ async function showDSA() {
       2,
       14,
     ) + " Import",
-    () => openDsaImport(),
+    openDsaImport,
     "Import JSON or CSV",
   );
   mk(
@@ -1892,26 +1985,28 @@ async function showDSA() {
       2,
       14,
     ) + " Export",
-    () => exportDsaCsv(),
+    exportDsaCsv,
     "Export problems to CSV",
   );
   mk("btn btn-primary btn-sm", ic(P.plus, 2.2, 14) + " Add Problem", () =>
     openDsaModal(),
   );
   $("content").innerHTML =
-    `<div id="dsa-root"><div class="loading-center"><div class="spinner"></div></div></div>`;
+    `<div id="dsa-root">${dsaLoaded ? "" : '<div class="loading-center"><div class="spinner"></div></div>'}</div>`;
+  if (dsaLoaded) buildDsaShell();
   const err = await loadDsa();
-  if (!$("dsa-root")) return;
-  if (err)
+  if (!$("dsa-root") || state.mode !== "dsa") return;
+  if (err && !dsaLoaded)
     $("dsa-root").innerHTML =
       `<div class="empty-state"><h2>Couldn't load DSA problems</h2><p>${esc(err)}<br>Make sure the <b>dsa_questions</b> table exists in Supabase.</p></div>`;
-  else buildDsaShell();
+  else if (!$("dsa-results")) buildDsaShell();
+  else renderDsa();
 }
 
 function getFilteredDsa() {
   const t = today(),
-    qStr = dsaState.search.trim().toLowerCase(),
-    isDue = (q) => q.next_review && q.next_review <= t,
+    qStr = dsaState.search.trim().toLowerCase();
+  const isDue = (q) => q.next_review && q.next_review <= t,
     isOver = (q) => q.next_review && q.next_review < t;
   return dsa.filter(
     (q) =>
@@ -2017,6 +2112,36 @@ function buildDsaShell() {
     ls("pv-dsa-analytics", dsaState.showAnalytics ? "1" : "0");
     renderDsa();
   };
+  $("dsa-kpis").onclick = (e) => {
+    const k = e.target.closest(".dsa-kpi[data-kpi]");
+    if (k) {
+      dsaState.status = k.dataset.kpi;
+      renderDsa();
+    }
+  };
+  $("dsa-status-pills").onclick = (e) => {
+    const b = e.target.closest(".dsa-pill[data-f]");
+    if (b) {
+      dsaState.status = b.dataset.f;
+      renderDsa();
+    }
+  };
+  $("dsa-topic-chips").onclick = (e) => {
+    const c = e.target.closest(".dsa-tchip[data-tc]");
+    if (c) {
+      dsaState.topic = c.dataset.tc;
+      renderDsa();
+    }
+  };
+  $("dsa-analytics").onclick = (e) => {
+    const r = e.target.closest(".ins-row.clickable");
+    if (!r) return;
+    const { akey, aval } = r.dataset;
+    if (akey === "topic")
+      dsaState.topic = aval === "Untagged" ? "__none__" : aval;
+    else dsaState.algo = aval;
+    renderDsa();
+  };
   $("dsa-results").addEventListener("click", dsaAction);
   renderDsa();
 }
@@ -2030,8 +2155,8 @@ function renderDsa() {
     isOver = (q) => q.next_review && q.next_review < t;
   const nDue = dsa.filter(isDue).length,
     nOver = dsa.filter(isOver).length,
-    weak = dsa.filter((q) => q.confidence <= 2).length,
-    mastered = dsa.filter((q) => q.confidence >= 4).length,
+    weak = dsa.filter((q) => q.confidence <= 2).length;
+  const mastered = dsa.filter((q) => q.confidence >= 4).length,
     practToday = dsa.filter((q) => q.last_practiced === t).length;
   const avgConf = (
       dsa.reduce((s, q) => s + (q.confidence || 0), 0) / dsa.length
@@ -2072,13 +2197,6 @@ function renderDsa() {
         `<div class="dsa-kpi clickable${dsaState.status === k ? " active-kpi" : ""}" data-kpi="${k}"><div class="dsa-kpi-label">${lbl}</div><div class="dsa-kpi-val" style="${st}">${val}</div><div class="dsa-kpi-sub">${sub}</div></div>`,
     )
     .join("");
-  $$(".dsa-kpi[data-kpi]", $("dsa-kpis")).forEach(
-    (k) =>
-      (k.onclick = () => {
-        dsaState.status = k.dataset.kpi;
-        renderDsa();
-      }),
-  );
 
   const tCounts = new Map(),
     aCounts = new Map();
@@ -2149,13 +2267,6 @@ function renderDsa() {
         `<button type="button" class="dsa-pill${dsaState.status === k ? " active" : ""}" data-f="${k}">${l}</button>`,
     )
     .join("");
-  $$(".dsa-pill", $("dsa-status-pills")).forEach(
-    (b) =>
-      (b.onclick = () => {
-        dsaState.status = b.dataset.f;
-        renderDsa();
-      }),
-  );
   $$(".dsa-view-btn", root).forEach((b) =>
     b.classList.toggle("active", b.dataset.v === dsaState.view),
   );
@@ -2179,23 +2290,15 @@ function renderDsa() {
   );
 
   const chipsEl = $("dsa-topic-chips");
-  if (tOpts.length) {
-    chipsEl.innerHTML =
-      `<span style="font-size:.72rem;font-weight:600;color:var(--text-3);margin-right:2px">Topics:</span><button type="button" class="dsa-tchip${dsaState.topic === "all" ? " active" : ""}" data-tc="all">All <span>${dsa.length}</span></button>` +
+  chipsEl.innerHTML = tOpts.length
+    ? `<span style="font-size:.72rem;font-weight:600;color:var(--text-3);margin-right:2px">Topics:</span><button type="button" class="dsa-tchip${dsaState.topic === "all" ? " active" : ""}" data-tc="all">All <span>${dsa.length}</span></button>` +
       tOpts
         .map(
           ([k, n]) =>
             `<button type="button" class="dsa-tchip${dsaState.topic === k ? " active" : ""}" data-tc="${escAttr(k)}">${esc(k)} <span>${n}</span></button>`,
         )
-        .join("");
-    $$(".dsa-tchip", chipsEl).forEach(
-      (c) =>
-        (c.onclick = () => {
-          dsaState.topic = c.dataset.tc;
-          renderDsa();
-        }),
-    );
-  } else chipsEl.innerHTML = "";
+        .join("")
+    : "";
 
   const anEl = $("dsa-analytics");
   anEl.classList.toggle("hidden", !dsaState.showAnalytics);
@@ -2210,52 +2313,42 @@ function renderDsa() {
         (byA[q.algorithm] = byA[q.algorithm] || []).push(q.confidence);
     });
     anEl.innerHTML = `<div><h4>Topic Mastery (click to filter)</h4>${mkInsightBars(byT, false, 8, "topic") || '<div style="font-size:.8rem;color:var(--text-3)">None tagged yet.</div>'}</div><div><h4>Algorithm Mastery (click to filter)</h4>${mkInsightBars(byA, false, 8, "algo") || '<div style="font-size:.8rem;color:var(--text-3)">None tagged yet.</div>'}</div>`;
-    $$(".ins-row.clickable", anEl).forEach(
-      (r) =>
-        (r.onclick = () => {
-          const { akey, aval } = r.dataset;
-          if (akey === "topic")
-            dsaState.topic = aval === "Untagged" ? "__none__" : aval;
-          else dsaState.algo = aval;
-          renderDsa();
-        }),
-    );
   }
 
   const list = getFilteredDsa();
   $("dsa-results-meta").innerHTML =
-    `<span>Showing <strong>${list.length}</strong> of <strong>${dsa.length}</strong> problem${dsa.length !== 1 ? "s" : ""}</span>` +
+    `<span>Showing <strong>${list.length}</strong> of <strong>${dsa.length}</strong> ${plural(dsa.length, "problem").replace(/^\d+\s+/, "")}</span>` +
     (dsaState.blind
       ? `<span class="badge badge-copilot">Blind Mode Active · Hover or click blurred tags to reveal</span>`
       : "");
   const rowHtml = (q) => {
     const n = q.next_review
-        ? Math.round((new Date(q.next_review) - new Date(t)) / 864e5)
-        : null,
-      lbl =
-        n === null
-          ? "No date"
-          : n < 0
-            ? `Overdue ${-n}d`
-            : n === 0
-              ? "Today"
-              : n === 1
-                ? "Tomorrow"
-                : `In ${n}d`;
-    const rowCls =
-        n !== null && n < 0
-          ? " is-over"
+      ? Math.round((new Date(q.next_review) - new Date(t)) / 864e5)
+      : null;
+    const lbl =
+      n === null
+        ? "No date"
+        : n < 0
+          ? `Overdue ${-n}d`
           : n === 0
-            ? " is-due"
-            : q.confidence >= 4
-              ? " is-mastered"
-              : "",
-      hasLink = /^https?:\/\//i.test(q.link || "");
-    const nameEl = hasLink
-        ? `<a href="${escAttr(q.link)}" target="_blank" rel="noopener noreferrer">${esc(q.name)}</a>`
-        : esc(q.name),
+            ? "Today"
+            : n === 1
+              ? "Tomorrow"
+              : `In ${n}d`;
+    const rowCls =
+      n !== null && n < 0
+        ? " is-over"
+        : n === 0
+          ? " is-due"
+          : q.confidence >= 4
+            ? " is-mastered"
+            : "";
+    const hasLink = /^https?:\/\//i.test(q.link || ""),
       sp = dsaState.blind ? " dsa-spoiler" : "";
-    return `<div class="dsa-row${rowCls}" data-id="${q.id}"><div class="dsa-main"><div class="dsa-name-line"><div class="dsa-name">${nameEl}</div>${hasLink ? `<a class="dsa-ext" href="${escAttr(q.link)}" target="_blank" rel="noopener noreferrer" title="Open problem link">${ic(P.ext, 2, 13)}</a>` : ""}</div><div class="dsa-meta">${q.topic ? `<span class="badge badge-blue${sp}" data-reveal>${esc(q.topic)}</span>` : ""}${q.algorithm ? `<span class="badge badge-teal${sp}" data-reveal title="Algorithm">${ic(P.cpu, 2, 11)} ${esc(q.algorithm)}</span>` : ""}<span class="badge dsa-diff-${esc(q.difficulty)}">${esc(q.difficulty)}</span><span class="dsa-attempts">${q.attempts} attempt${q.attempts !== 1 ? "s" : ""}${q.last_practiced ? ` · last ${q.last_practiced}` : ""}</span></div>${q.notes ? `<div class="dsa-notes${sp}${dsaState.expandedNotes.has(q.id) ? " expanded" : ""}" data-act="toggle-notes" title="Click to expand/collapse notes">${esc(q.notes)}</div>` : ""}</div><div class="dsa-right"><div class="dsa-conf" title="Click to rate confidence (1-5)">${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="dsa-dot${i <= q.confidence ? " on" : ""}" data-c="${i}" title="Confidence ${i}/5"></button>`).join("")}</div><div class="dsa-next-wrap"><div class="dsa-next${n === 0 ? " today" : n < 0 && n !== null ? " over" : ""}" title="Next review: ${q.next_review || "unset"}">${lbl}</div><div class="dsa-quick-resched"><button type="button" class="dsa-qbtn" data-act="snooze1" title="Reschedule +1 day">+1d</button><button type="button" class="dsa-qbtn" data-act="due-today" title="Schedule for today">Today</button></div></div><div class="dsa-actions"><button type="button" class="btn-icon" data-act="practice" title="Focus Practice Mode">${ic('<polygon points="5 3 19 12 5 21 5 3"/>', 2, 15)}</button><button type="button" class="btn-icon" data-act="ask" title="Ask AI">${ic(SPARK)}</button><button type="button" class="btn-icon" data-act="done" title="Mark practised (reschedules by confidence)">${ic(P.check, 2.4)}</button><button type="button" class="btn-icon" data-act="edit" title="Edit">${ic(P.edit)}</button><button type="button" class="btn-icon" data-act="del" title="Delete">${ic(TR('<path d="M10 11v6M14 11v6"/>'))}</button></div></div></div>`;
+    const nameEl = hasLink
+      ? `<a href="${escAttr(q.link)}" target="_blank" rel="noopener noreferrer">${esc(q.name)}</a>`
+      : esc(q.name);
+    return `<div class="dsa-row${rowCls}" data-id="${q.id}"><div class="dsa-main"><div class="dsa-name-line"><div class="dsa-name">${nameEl}</div>${hasLink ? `<a class="dsa-ext" href="${escAttr(q.link)}" target="_blank" rel="noopener noreferrer" title="Open problem link">${ic(P.ext, 2, 13)}</a>` : ""}</div><div class="dsa-meta">${q.topic ? `<span class="badge badge-blue${sp}" data-reveal>${esc(q.topic)}</span>` : ""}${q.algorithm ? `<span class="badge badge-teal${sp}" data-reveal title="Algorithm">${ic(P.cpu, 2, 11)} ${esc(q.algorithm)}</span>` : ""}<span class="badge dsa-diff-${esc(q.difficulty)}">${esc(q.difficulty)}</span><span class="dsa-attempts">${plural(q.attempts, "attempt")}${q.last_practiced ? ` · last ${q.last_practiced}` : ""}</span></div>${q.notes ? `<div class="dsa-notes${sp}${dsaState.expandedNotes.has(q.id) ? " expanded" : ""}" data-act="toggle-notes" title="Click to expand/collapse notes">${esc(q.notes)}</div>` : ""}</div><div class="dsa-right"><div class="dsa-conf" title="Click to rate confidence (1-5)">${[1, 2, 3, 4, 5].map((i) => `<button type="button" class="dsa-dot${i <= q.confidence ? " on" : ""}" data-c="${i}" title="Confidence ${i}/5"></button>`).join("")}</div><div class="dsa-next-wrap"><div class="dsa-next${n === 0 ? " today" : n < 0 && n !== null ? " over" : ""}" title="Next review: ${q.next_review || "unset"}">${lbl}</div><div class="dsa-quick-resched"><button type="button" class="dsa-qbtn" data-act="snooze1" title="Reschedule +1 day">+1d</button><button type="button" class="dsa-qbtn" data-act="due-today" title="Schedule for today">Today</button></div></div><div class="dsa-actions"><button type="button" class="btn-icon" data-act="practice" title="Focus Practice Mode">${ic('<polygon points="5 3 19 12 5 21 5 3"/>', 2, 15)}</button><button type="button" class="btn-icon" data-act="ask" title="Ask AI">${ic(P.spark)}</button><button type="button" class="btn-icon" data-act="done" title="Mark practised (reschedules by confidence)">${ic(P.check, 2.4)}</button><button type="button" class="btn-icon" data-act="edit" title="Edit">${ic(P.edit)}</button><button type="button" class="btn-icon" data-act="del" title="Delete">${ic(TR('<path d="M10 11v6M14 11v6"/>'))}</button></div></div></div>`;
   };
   const resEl = $("dsa-results");
   if (!list.length) {
@@ -2494,7 +2587,7 @@ function openPracticeModal(q) {
   $("prac-diff").className = `badge dsa-diff-${esc(q.difficulty)}`;
   $("prac-diff").textContent = q.difficulty;
   $("prac-meta").textContent =
-    `${q.attempts} attempt${q.attempts !== 1 ? "s" : ""} · Last practised: ${q.last_practiced || "Never"} · Next review: ${q.next_review || "Unset"}`;
+    `${plural(q.attempts, "attempt")} · Last practised: ${q.last_practiced || "Never"} · Next review: ${q.next_review || "Unset"}`;
   const lnk = $("prac-link");
   if (/^https?:\/\//i.test(q.link || "")) {
     lnk.href = q.link;
@@ -2590,23 +2683,23 @@ $("prac-done").onclick = async () => {
   hide("dsa-practice-modal");
 };
 
-// ── DSA EXPORT, IMPORT & INSIGHTS ─────────────────────────
+// ── DSA EXPORT, IMPORT & PUBLIC TOPICS ────────────────────
 function exportDsaCsv() {
   if (!dsa.length) return toast("No problems to export", "warn");
   const cols = [
-      "name",
-      "topic",
-      "algorithm",
-      "difficulty",
-      "confidence",
-      "attempts",
-      "last_practiced",
-      "next_review",
-      "link",
-      "notes",
-    ],
-    q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const a = document.createElement("a");
+    "name",
+    "topic",
+    "algorithm",
+    "difficulty",
+    "confidence",
+    "attempts",
+    "last_practiced",
+    "next_review",
+    "link",
+    "notes",
+  ];
+  const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`,
+    a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob(
       [
@@ -2679,8 +2772,8 @@ function parseImportData(raw) {
   return items
     .map((x) => {
       const conf = Math.min(5, Math.max(1, parseInt(x.confidence, 10) || 3)),
-        lnk = String(x.link || x.url || "").trim(),
-        nr = String(x.next_review || "").trim(),
+        lnk = String(x.link || x.url || "").trim();
+      const nr = String(x.next_review || "").trim(),
         lp = String(x.last_practiced || "").trim();
       return {
         name: String(x.name || x.problem || x.title || "").trim(),
@@ -2725,7 +2818,7 @@ $("imp-file").onchange = async (e) => {
 $("imp-text").oninput = () => {
   parsedImport = parseImportData($("imp-text").value);
   $("imp-preview").textContent =
-    `${parsedImport.length} valid problem${parsedImport.length !== 1 ? "s" : ""} detected`;
+    `${plural(parsedImport.length, "valid problem")} detected`;
 };
 $("imp-close").onclick = $("imp-cancel").onclick = () =>
   hide("dsa-import-modal");
@@ -2747,7 +2840,6 @@ $("imp-submit").onclick = async () => {
   renderDsa();
   toast(`Imported ${(data || []).length} problems`);
 };
-
 const logPractice = (pid) =>
   sb
     .from("dsa_logs")
@@ -2756,87 +2848,117 @@ const logPractice = (pid) =>
       () => {},
       () => {},
     );
+
 async function renderPublicTopics() {
   const el = $("dash-public-topics");
   if (!el) return;
+  const paint = (topics) => {
+    if (!$("dash-public-topics")) return;
+    let pubKind = "all",
+      pubQ = "";
+    const renderGrid = () => {
+      const s = pubQ.trim().toLowerCase(),
+        grid = $("pub-grid");
+      if (!grid) return;
+      const list = topics.filter(
+        (t) =>
+          (pubKind === "qa"
+            ? !isSDTopic(t)
+            : pubKind === "sd"
+              ? isSDTopic(t)
+              : true) &&
+          (!s ||
+            `${t.name || ""}\n${t.description || ""}\n${t._author || ""}`
+              .toLowerCase()
+              .includes(s)),
+      );
+      if (!list.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;padding:28px;text-align:center;font-size:.85rem;color:var(--text-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl)">${topics.length ? "No public topics match your filter." : "No public topics yet. Mark any topic or module as Public to share it here."}</div>`;
+        return;
+      }
+      grid.innerHTML = list
+        .map((t) => {
+          const cnt = t.questions?.[0]?.count ?? 0,
+            isSd = isSDTopic(t),
+            upd = formatUpdated(t.updated_at || t.created_at);
+          const ownTag =
+            t.user_id === state.user?.id
+              ? ' <span class="badge badge-blue" style="padding:1px 6px;font-size:.66rem">You</span>'
+              : "";
+          return `<div class="pub-card" data-pid="${t.id}"><div class="pub-card-top"><div class="pub-card-title">${esc(t.name)}</div><div class="flex items-center gap-1" style="flex-shrink:0"><span class="badge ${isSd ? "badge-copilot" : "badge-teal"}">${isSd ? "System Design" : "Q&amp;A"}</span><span class="badge badge-neutral">${cnt} ${isSd ? "C" : "Q"}</span></div></div>${t.description ? `<div class="pub-card-desc">${esc(t.description)}</div>` : ""}<div class="pub-card-foot"><div class="pub-author"><span class="pub-avatar">${esc((t._author || "P")[0].toUpperCase())}</span><span class="truncate" title="${escAttr(t._author)}">${esc(t._author)}</span>${ownTag}</div><span class="pub-updated" title="Last updated: ${escAttr(upd.full)}">Updated ${esc(upd.label)}</span></div></div>`;
+        })
+        .join("");
+    };
+    el.innerHTML = `<div class="pub-section"><div class="pub-head"><div class="pub-title-wrap"><h3>Public Topics</h3><span class="badge badge-green">${topics.length}</span></div>${
+      topics.length
+        ? `<div class="flex items-center gap-2" style="flex-wrap:wrap"><div class="filter-pills" id="pub-kind-pills">${[
+            ["all", "All"],
+            ["qa", "Q&amp;A"],
+            ["sd", "System Design"],
+          ]
+            .map(
+              ([k, l]) =>
+                `<button type="button" class="filter-pill${k === "all" ? " active" : ""}" data-pk="${k}">${l}</button>`,
+            )
+            .join(
+              "",
+            )}</div><input class="input pub-search" id="pub-search" type="search" placeholder="Filter public topics or authors…"></div>`
+        : ""
+    }</div><div id="pub-grid" class="pub-grid"></div></div>`;
+    renderGrid();
+    $("pub-grid")?.addEventListener("click", (e) => {
+      const card = e.target.closest(".pub-card");
+      if (!card) return;
+      const t = topics.find((x) => x.id === card.dataset.pid);
+      if (!t) return;
+      if (state.topics.some((x) => x.id === t.id)) loadTopic(t.id);
+      else openPublicTopic(t);
+    });
+    $("pub-kind-pills")?.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-pk]");
+      if (!b) return;
+      pubKind = b.dataset.pk;
+      $$("[data-pk]", $("pub-kind-pills")).forEach((x) =>
+        x.classList.toggle("active", x === b),
+      );
+      renderGrid();
+    });
+    $("pub-search")?.addEventListener("input", (e) => {
+      pubQ = e.target.value;
+      renderGrid();
+    });
+  };
+  if (pubCache) paint(pubCache);
   const { data: pubData, error } = await sb
     .from("topics")
     .select("*,questions(count)")
     .eq("is_public", true)
     .order("updated_at", { ascending: false });
   if (error) {
-    el.innerHTML = `<div class="pub-section"><div class="pub-head"><div class="pub-title-wrap"><h3>Public Topics</h3></div></div><p style="font-size:.84rem;color:var(--text-3)">Could not load public topics right now.</p></div>`;
+    if (!pubCache && $("dash-public-topics"))
+      el.innerHTML = `<div class="pub-section"><div class="pub-head"><div class="pub-title-wrap"><h3>Public Topics</h3></div></div><p style="font-size:.84rem;color:var(--text-3)">Could not load public topics right now.</p></div>`;
     return;
   }
-  const rows = pubData || [];
-  const oIds = [...new Set(rows.map((t) => t.user_id).filter(Boolean))];
+  const rows = pubData || [],
+    oIds = [...new Set(rows.map((t) => t.user_id).filter(Boolean))];
   const { data: profs } = oIds.length
     ? await sb.from("profiles").select("id,full_name").in("id", oIds)
     : { data: [] };
-  const nameMap = new Map((profs || []).map((p) => [p.id, (p.full_name || "").trim()]));
-  const selfName = (state.user?.user_metadata?.full_name || "").trim();
-  const topics = rows.map((t) => ({
+  const nameMap = new Map(
+      (profs || []).map((p) => [p.id, (p.full_name || "").trim()]),
+    ),
+    selfName = (state.user?.user_metadata?.full_name || "").trim();
+  const next = rows.map((t) => ({
     ...t,
     _author:
       nameMap.get(t.user_id) ||
       (t.user_id === state.user?.id ? selfName || "You" : "PrepVault Member"),
   }));
-  let pubKind = "all",
-    pubQ = "";
-  const renderGrid = () => {
-    const s = pubQ.trim().toLowerCase(),
-      list = topics.filter((t) => {
-        if (pubKind === "qa" && isSDTopic(t)) return false;
-        if (pubKind === "sd" && !isSDTopic(t)) return false;
-        return !s || `${t.name || ""}\n${t.description || ""}\n${t._author || ""}`.toLowerCase().includes(s);
-      });
-    const grid = $("pub-grid");
-    if (!grid) return;
-    if (!list.length) {
-      grid.innerHTML = `<div style="grid-column:1/-1;padding:28px;text-align:center;font-size:.85rem;color:var(--text-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl)">${topics.length ? "No public topics match your filter." : "No public topics yet. Mark any topic or module as Public to share it here."}</div>`;
-      return;
-    }
-    grid.innerHTML = list
-      .map((t) => {
-        const cnt = t.questions?.[0]?.count ?? 0,
-          isSd = isSDTopic(t),
-          upd = formatUpdated(t.updated_at || t.created_at),
-          ownTag =
-            t.user_id === state.user?.id
-              ? ' <span class="badge badge-blue" style="padding:1px 6px;font-size:.66rem">You</span>'
-              : "";
-        return `<div class="pub-card" data-pid="${t.id}"><div class="pub-card-top"><div class="pub-card-title">${esc(t.name)}</div><div class="flex items-center gap-1" style="flex-shrink:0"><span class="badge ${isSd ? "badge-copilot" : "badge-teal"}">${isSd ? "System Design" : "Q&amp;A"}</span><span class="badge badge-neutral">${cnt} ${isSd ? "C" : "Q"}</span></div></div>${t.description ? `<div class="pub-card-desc">${esc(t.description)}</div>` : ""}<div class="pub-card-foot"><div class="pub-author"><span class="pub-avatar">${esc((t._author || "P")[0].toUpperCase())}</span><span class="truncate" title="${escAttr(t._author)}">${esc(t._author)}</span>${ownTag}</div><span class="pub-updated" title="Last updated: ${escAttr(upd.full)}">Updated ${esc(upd.label)}</span></div></div>`;
-      })
-      .join("");
-  };
-  el.innerHTML = `<div class="pub-section"><div class="pub-head"><div class="pub-title-wrap"><h3>Public Topics</h3><span class="badge badge-green">${topics.length}</span></div>${topics.length ? `<div class="flex items-center gap-2" style="flex-wrap:wrap"><div class="filter-pills" id="pub-kind-pills">${[["all", "All"], ["qa", "Q&amp;A"], ["sd", "System Design"]].map(([k, l]) => `<button type="button" class="filter-pill${k === "all" ? " active" : ""}" data-pk="${k}">${l}</button>`).join("")}</div><input class="input pub-search" id="pub-search" type="search" placeholder="Filter public topics or authors…"></div>` : ""}</div><div id="pub-grid" class="pub-grid"></div></div>`;
-  renderGrid();
-  $("pub-grid")?.addEventListener("click", (e) => {
-    const card = e.target.closest(".pub-card");
-    if (!card) return;
-    const t = topics.find((x) => x.id === card.dataset.pid);
-    if (!t) return;
-    if (state.topics.some((x) => x.id === t.id)) loadTopic(t.id);
-    else openPublicTopic(t);
-  });
-  $("pub-kind-pills")?.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-pk]");
-    if (!b) return;
-    pubKind = b.dataset.pk;
-    $$("[data-pk]", $("pub-kind-pills")).forEach((x) =>
-      x.classList.toggle("active", x === b),
-    );
-    renderGrid();
-  });
-  $("pub-search")?.addEventListener("input", (e) => {
-    pubQ = e.target.value;
-    renderGrid();
-  });
+  pubCache = next;
+  paint(next);
 }
 
-// ── ASK AI & SHARE ACCESS ─────────────────────────────────
-const SPARK =
-  '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>';
+// ── ASK AI, LIGHTBOX & SHARE ACCESS ───────────────────────
 let aiCtx = "",
   aiMsgs = [];
 function openAskAI(kind, id) {
@@ -2946,10 +3068,6 @@ $("ai-chips").onclick = (e) => {
 };
 $("ai-close").onclick = () => hide("ai-modal");
 
-const PEOPLE =
-  '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>';
-const ownerId = (tid) =>
-  (state.topics.find((t) => t.id === tid) || {}).user_id || state.user.id;
 let peopleTopic = null,
   registeredUsers = [],
   shareNameMap = new Map();
@@ -3003,10 +3121,10 @@ function populatePeopleDropdown(shares = []) {
     btn = $("people-add"),
     sharedSet = new Set(
       (shares || []).map((s) => (s.shared_with_email || "").toLowerCase()),
-    ),
-    avail = registeredUsers.filter(
-      (u) => !sharedSet.has((u.email || "").toLowerCase()),
     );
+  const avail = registeredUsers.filter(
+    (u) => !sharedSet.has((u.email || "").toLowerCase()),
+  );
   if (!registeredUsers.length || !avail.length) {
     sel.innerHTML = `<option value="">${!registeredUsers.length ? "No other signed-up users yet" : "Already shared with all signed-up users"}</option>`;
     sel.disabled = true;
@@ -3025,22 +3143,21 @@ function populatePeopleDropdown(shares = []) {
   btn.disabled = false;
 }
 async function fetchShares() {
-  const el = $("people-list"),
-    { data, error } = await sb
-      .from("topic_shares")
-      .select("id,shared_with_email,permission")
-      .eq("topic_id", peopleTopic.id)
-      .order("created_at");
+  const { data, error } = await sb
+    .from("topic_shares")
+    .select("id,shared_with_email,permission")
+    .eq("topic_id", peopleTopic.id)
+    .order("created_at");
   if (error) {
-    el.innerHTML = `<div class="ppl-empty">Sharing isn't set up yet: ${esc(error.message)}</div>`;
+    $("people-list").innerHTML =
+      `<div class="ppl-empty">Sharing isn't set up yet: ${esc(error.message)}</div>`;
     return null;
   }
   return data;
 }
 function renderShares(data) {
   if (!data) return;
-  const el = $("people-list");
-  el.innerHTML = data.length
+  $("people-list").innerHTML = data.length
     ? data
         .map((r) => {
           const em = (r.shared_with_email || "").toLowerCase(),

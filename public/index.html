@@ -6,10 +6,10 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <title>PrepVault — Interview Q&amp;A &amp; DSA Workspace</title>
+    <title>PrepVault — Interview Q&amp;A, System Design &amp; DSA</title>
     <meta
       name="description"
-      content="Store, organise and share your interview questions and DSA practice."
+      content="Store, organise and share your interview questions, system design notes, and DSA practice."
     />
     <link
       rel="icon"
@@ -25,13 +25,30 @@
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark-dimmed.min.css"
+      media="print"
+      onload="this.media = 'all'"
     />
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
-    <link rel="stylesheet" href="./style.css?v=3" />
+    <link rel="stylesheet" href="./style.css?v=5" />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"
+    ></script>
   </head>
   <body>
     <div id="toast-root"></div>
@@ -207,7 +224,9 @@
           /><span class="search-kbd">/</span>
         </div>
         <div class="sidebar-topics hidden" id="sidebar-topics">
-          <div class="sidebar-section-label" id="sidebar-topics-label">Notebooks &amp; Topics</div>
+          <div class="sidebar-section-label" id="sidebar-topics-label">
+            Notebooks &amp; Topics
+          </div>
           <div id="topics-list">
             <div class="loading-center" style="padding: 24px">
               <div class="spinner"></div>
@@ -226,9 +245,8 @@
               stroke="currentColor"
               stroke-width="2.2"
             >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            <span id="new-topic-label">New Topic</span>
+              <path d="M12 5v14M5 12h14" /></svg
+            ><span id="new-topic-label">New Topic</span>
           </button>
         </div>
         <div class="sidebar-spacer" id="sidebar-spacer"></div>
@@ -349,7 +367,17 @@
               <div class="toggle-thumb"></div
             ></label>
           </div>
-          <div id="topic-form-err" class="hidden" style="font-size:.8rem;color:var(--red);background:var(--red-s);padding:8px 10px;border-radius:var(--radius)"></div>
+          <div
+            id="topic-form-err"
+            class="hidden"
+            style="
+              font-size: 0.8rem;
+              color: var(--red);
+              background: var(--red-s);
+              padding: 8px 10px;
+              border-radius: var(--radius);
+            "
+          ></div>
           <div
             class="flex gap-2 justify-between topic-form-actions"
             style="margin-top: 4px"
@@ -363,6 +391,7 @@
         </div>
       </div>
     </div>
+
     <div id="section-modal" class="modal-backdrop hidden">
       <div class="modal" style="max-width: 380px">
         <div class="modal-title" id="section-modal-title">New Section</div>
@@ -385,7 +414,7 @@
       <div class="modal" style="max-width: 380px">
         <div class="modal-title">Move to Section</div>
         <p style="font-size: 0.85rem; color: var(--text-2)">
-          Choose which section to move this question to:
+          Choose which section to move this item to:
         </p>
         <div class="move-section-list" id="move-section-list"></div>
         <button
@@ -673,8 +702,8 @@
               <rect x="3" y="16" width="7" height="5" rx="1.5" />
               <path d="M6.5 8v4h11v4M6.5 12v4" />
             </svg>
-            Mermaid
-          </button><button
+            Mermaid</button
+          ><button
             type="button"
             class="tb-btn tb-btn-pill tb-sd-only"
             data-action="sd-concept"
@@ -1140,9 +1169,20 @@
     <div id="mm-lightbox" class="modal-backdrop hidden">
       <div class="modal mm-lb-modal">
         <div class="flex items-center justify-between gap-2">
-          <span style="font-size: 0.9rem; font-weight: 600">Diagram Preview</span>
-          <button type="button" class="btn-icon" id="mm-lb-close" title="Close (Esc)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <span style="font-size: 0.9rem; font-weight: 600"
+            >Diagram Preview</span
+          ><button
+            type="button"
+            class="btn-icon"
+            id="mm-lb-close"
+            title="Close (Esc)"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
               <path d="M18 6L6 18M6 6l12 12" />
             </svg>
           </button>
@@ -1155,6 +1195,6 @@
       window.ENV_SUPABASE_URL = "YOUR_SUPABASE_URL";
       window.ENV_SUPABASE_ANON = "YOUR_SUPABASE_ANON_KEY";
     </script>
-    <script src="./app.js?v=4"></script>
+    <script defer src="./app.js?v=5"></script>
   </body>
 </html>
