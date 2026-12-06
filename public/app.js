@@ -1242,7 +1242,7 @@ async function doMoveQuestion(qId, sid) {
     .eq("id", qId);
   if (error) return toast("Move failed", "err");
   hide("move-modal");
-  toast("Question moved");
+  toast(isSDTopic(state.activeTopicObj) ? "Concept moved" : "Question moved");
   saveExpandedState();
   await loadTopic(state.currentTopicId);
 }
@@ -1457,13 +1457,19 @@ function insertMarkdown(ta, action) {
   ta.focus();
 }
 async function deleteQuestion(id) {
-  if (!(await showConfirm("Delete question?", "This cannot be undone.")))
+  const isSd = isSDTopic(state.activeTopicObj);
+  if (
+    !(await showConfirm(
+      isSd ? "Delete concept?" : "Delete question?",
+      "This cannot be undone.",
+    ))
+  )
     return;
   const { error } = await sb.from("questions").delete().eq("id", id);
   if (error) return toast("Delete failed", "err");
   delete state.progress[id];
   saveProgress();
-  toast("Question deleted");
+  toast(isSd ? "Concept deleted" : "Question deleted");
   touchTopicUpdated(state.currentTopicId);
   saveExpandedState();
   await loadTopic(state.currentTopicId);
@@ -1540,7 +1546,15 @@ async function saveTopicModal() {
     errEl.classList.remove("hidden");
     return toast(msg, "err", 6000);
   }
-  toast(id ? "Updated" : k === "sd" ? "Module created" : "Topic created");
+  toast(
+    id
+      ? k === "sd"
+        ? "Module updated"
+        : "Topic updated"
+      : k === "sd"
+        ? "Module created"
+        : "Topic created",
+  );
   hide("topic-modal");
   await loadTopics();
   const targetId = id || created?.id;
@@ -1558,27 +1572,46 @@ $("topic-name").addEventListener("keydown", (e) => {
   }
 });
 async function deleteTopic(id) {
+  const topic = state.topics.find((t) => t.id === id),
+    isSd = isSDTopic(topic) || state.editingTopicKind === "sd",
+    lbl = isSd ? "module" : "topic",
+    tName = topic?.name || "";
   if (
     !(await showConfirm(
-      "Delete topic?",
-      "All questions and sections will be deleted. This cannot be undone.",
+      `Delete ${lbl}?`,
+      `All ${isSd ? "concepts" : "questions"} and sections${tName ? ` in "${tName}"` : ""} will be deleted. This cannot be undone.`,
     ))
   )
     return;
-  hide("topic-modal");
+  const delBtn = $("topic-delete-btn"),
+    saveBtn = $("topic-save");
+  if (delBtn) {
+    delBtn.disabled = true;
+    delBtn.innerHTML = `${spin(12)} Deleting…`;
+  }
+  if (saveBtn) saveBtn.disabled = true;
   const uid = state.user.id;
-  for (const t of ["questions", "sections"])
-    await sb.from(t).delete().eq("topic_id", id).eq("user_id", uid);
+  await Promise.all([
+    sb.from("questions").delete().eq("topic_id", id).eq("user_id", uid),
+    sb.from("sections").delete().eq("topic_id", id).eq("user_id", uid),
+  ]);
   const { error } = await sb
     .from("topics")
     .delete()
     .eq("id", id)
     .eq("user_id", uid);
-  if (error) return toast("Failed to delete topic", "err");
+  if (delBtn) {
+    delBtn.disabled = false;
+    delBtn.textContent = isSd ? "Delete Module" : "Delete Topic";
+  }
+  if (saveBtn) saveBtn.disabled = false;
+  if (error) return toast(`Failed to delete ${lbl}: ${error.message}`, "err");
+  state.topics = state.topics.filter((t) => t.id !== id);
   state.currentTopicId = null;
-  toast("Deleted");
-  await loadTopics();
-  showWelcome(state.mode === "sd" ? "sd" : "qa");
+  state.activeTopicObj = null;
+  hide("topic-modal");
+  showWelcome(isSd ? "sd" : "qa");
+  toast(`${isSd ? "Module" : "Topic"}${tName ? ` "${tName}"` : ""} deleted`);
 }
 function showWelcome(mode = "qa") {
   const isSd = mode === "sd";
