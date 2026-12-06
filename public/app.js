@@ -1490,6 +1490,8 @@ function openTopicModal(topic = null, kind = null) {
   $("topic-name").value = topic?.name || "";
   $("topic-desc").value = topic?.description || "";
   $("topic-public").checked = topic?.is_public || false;
+  $("topic-form-err").classList.add("hidden");
+  $("topic-form-err").textContent = "";
   $("topic-save").textContent = topic
     ? "Save Changes"
     : isSd
@@ -1509,36 +1511,52 @@ function openTopicModal(topic = null, kind = null) {
   setTimeout(() => $("topic-name").focus(), 50);
 }
 $("topic-cancel").onclick = () => hide("topic-modal");
-$("topic-form").onsubmit = async (e) => {
-  e.preventDefault();
+async function saveTopicModal() {
   const name = $("topic-name").value.trim(),
     description = $("topic-desc").value.trim(),
-    is_public = $("topic-public").checked;
+    is_public = $("topic-public").checked,
+    errEl = $("topic-form-err");
+  errEl.classList.add("hidden");
   if (!name) return toast("Name required", "err");
-  const btn = $("topic-save"),
-    origTxt = btn.textContent,
+  if (!state.user?.id) return toast("Please sign in again", "err");
+  const btn = $("topic-save");
+  if (btn.disabled) return;
+  const origTxt = btn.textContent,
     id = state.editingTopicId,
     k = state.editingTopicKind,
     payload = k === "sd" ? { name, description, is_public, kind: "sd" } : { name, description, is_public };
   btn.disabled = true;
   btn.innerHTML = spin(13);
   const { data: created, error } = await (id
-    ? sb.from("topics").update(payload).eq("id", id).select("id").single()
-    : sb.from("topics").insert({ ...payload, user_id: state.user.id }).select("id").single());
+    ? sb.from("topics").update(payload).eq("id", id).select("*").single()
+    : sb.from("topics").insert({ ...payload, user_id: state.user.id }).select("*").single());
   btn.disabled = false;
   btn.textContent = origTxt;
   if (error) {
     const msg = /kind/i.test(error.message)
-      ? "Run in Supabase SQL: alter table public.topics add column if not exists kind text not null default 'qa';"
+      ? "Missing 'kind' column in Supabase. Run: alter table public.topics add column if not exists kind text not null default 'qa';"
       : error.message;
+    errEl.textContent = msg;
+    errEl.classList.remove("hidden");
     return toast(msg, "err", 6000);
   }
   toast(id ? "Updated" : k === "sd" ? "Module created" : "Topic created");
   hide("topic-modal");
   await loadTopics();
-  if (id) await loadTopic(id);
-  else if (created?.id) await loadTopic(created.id);
-};
+  const targetId = id || created?.id;
+  if (targetId && !state.topics.some((t) => t.id === targetId) && created) {
+    state.topics.push({ ...created, questions: [{ count: 0 }] });
+    renderTopicsList();
+  }
+  if (targetId) await loadTopic(targetId);
+}
+$("topic-save").onclick = saveTopicModal;
+$("topic-name").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    saveTopicModal();
+  }
+});
 async function deleteTopic(id) {
   if (
     !(await showConfirm(

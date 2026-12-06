@@ -31,7 +31,7 @@
     <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
-    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./style.css?v=3" />
   </head>
   <body>
     <div id="toast-root"></div>
@@ -313,7 +313,7 @@
     <div id="topic-modal" class="modal-backdrop hidden">
       <div class="modal">
         <div class="modal-title" id="topic-modal-title">New Topic</div>
-        <form class="topic-form" id="topic-form" onsubmit="return false;">
+        <div class="topic-form" id="topic-form">
           <div class="field">
             <label>Topic name</label
             ><input
@@ -321,7 +321,6 @@
               id="topic-name"
               type="text"
               placeholder="e.g. React, System Design, SQL…"
-              required
             />
           </div>
           <div class="field">
@@ -350,17 +349,18 @@
               <div class="toggle-thumb"></div
             ></label>
           </div>
+          <div id="topic-form-err" class="hidden" style="font-size:.8rem;color:var(--red);background:var(--red-s);padding:8px 10px;border-radius:var(--radius)"></div>
           <div
             class="flex gap-2 justify-between topic-form-actions"
             style="margin-top: 4px"
           >
             <button class="btn btn-ghost" type="button" id="topic-cancel">
               Cancel</button
-            ><button class="btn btn-primary" type="submit" id="topic-save">
+            ><button class="btn btn-primary" type="button" id="topic-save">
               Create Topic
             </button>
           </div>
-        </form>
+        </div>
       </div>
     </div>
     <div id="section-modal" class="modal-backdrop hidden">
@@ -1155,6 +1155,6 @@
       window.ENV_SUPABASE_URL = "YOUR_SUPABASE_URL";
       window.ENV_SUPABASE_ANON = "YOUR_SUPABASE_ANON_KEY";
     </script>
-    <script src="./app.js"></script>
+    <script src="./app.js?v=3"></script>
   </body>
 </html>
