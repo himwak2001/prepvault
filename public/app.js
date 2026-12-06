@@ -686,13 +686,25 @@ async function loadTopic(id) {
   renderTopicContent(state.questions, state.sections, topic, !canEdit);
 }
 async function toggleQCard(card) {
-  card.classList.toggle("open");
-  if (!card.classList.contains("open")) return;
+  const opening = !card.classList.contains("open");
+  if (opening) {
+    $$(".q-card.open").forEach((c) => c !== card && c.classList.remove("open"));
+  }
+  card.classList.toggle("open", opening);
+  if (!opening) return;
   const i = card.querySelector(".q-answer-inner");
   if (i && !i.dataset.rendered) {
     i.dataset.rendered = "1";
     await renderMdWithMermaid(i, i.dataset.md);
   }
+  setTimeout(() => {
+    if (
+      card.classList.contains("open") &&
+      card.getBoundingClientRect().top < 115
+    ) {
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, 240);
 }
 async function openPublicTopic(topic) {
   setAppMode("qa");
