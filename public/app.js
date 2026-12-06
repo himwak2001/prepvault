@@ -1509,12 +1509,14 @@ function openTopicModal(topic = null, kind = null) {
   setTimeout(() => $("topic-name").focus(), 50);
 }
 $("topic-cancel").onclick = () => hide("topic-modal");
-$("topic-form").onsubmit = async () => {
+$("topic-form").onsubmit = async (e) => {
+  e.preventDefault();
   const name = $("topic-name").value.trim(),
     description = $("topic-desc").value.trim(),
     is_public = $("topic-public").checked;
   if (!name) return toast("Name required", "err");
   const btn = $("topic-save"),
+    origTxt = btn.textContent,
     id = state.editingTopicId,
     k = state.editingTopicKind,
     payload = k === "sd" ? { name, description, is_public, kind: "sd" } : { name, description, is_public };
@@ -1524,7 +1526,13 @@ $("topic-form").onsubmit = async () => {
     ? sb.from("topics").update(payload).eq("id", id).select("id").single()
     : sb.from("topics").insert({ ...payload, user_id: state.user.id }).select("id").single());
   btn.disabled = false;
-  if (error) return toast(error.message, "err");
+  btn.textContent = origTxt;
+  if (error) {
+    const msg = /kind/i.test(error.message)
+      ? "Run in Supabase SQL: alter table public.topics add column if not exists kind text not null default 'qa';"
+      : error.message;
+    return toast(msg, "err", 6000);
+  }
   toast(id ? "Updated" : k === "sd" ? "Module created" : "Topic created");
   hide("topic-modal");
   await loadTopics();
@@ -2702,7 +2710,7 @@ async function renderPublicTopics() {
   if (!el) return;
   const { data: pubData, error } = await sb
     .from("topics")
-    .select("id,user_id,name,description,is_public,kind,created_at,updated_at,questions(count)")
+    .select("*,questions(count)")
     .eq("is_public", true)
     .order("updated_at", { ascending: false });
   if (error) {
