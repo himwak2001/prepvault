@@ -79,8 +79,11 @@ const state = {
   currentTopicId: null,
   editingQId: null,
   editingTopicId: null,
+  editingTopicKind: "qa",
   editingSectionId: null,
   movingQId: null,
+  activeConceptId: null,
+  activeTopicObj: null,
   theme: ls("pv-theme") || "auto",
   expandedSections: new Set(),
   progress: (() => {
@@ -94,17 +97,29 @@ const state = {
   zenMode: false,
   focusedCardId: null,
 };
+const isSDTopic = (t) => t?.kind === "sd";
 function setAppMode(mode) {
   state.mode = mode;
-  const isQA = mode === "qa";
-  $("sidebar-search")?.classList.toggle("hidden", !isQA);
-  $("sidebar-topics")?.classList.toggle("hidden", !isQA);
-  $("sidebar-spacer")?.classList.toggle("hidden", isQA);
-  $("sidebar-nav")?.classList.toggle("in-qa", isQA);
+  if ($("content")) $("content").onclick = null;
+  const inNotes = mode === "qa" || mode === "sd",
+    isSD = mode === "sd";
+  $("sidebar-search")?.classList.toggle("hidden", !inNotes);
+  $("sidebar-topics")?.classList.toggle("hidden", !inNotes);
+  $("sidebar-spacer")?.classList.toggle("hidden", inNotes);
+  $("sidebar-nav")?.classList.toggle("in-qa", inNotes);
+  if ($("search-input"))
+    $("search-input").placeholder = isSD ? "Search concepts…" : "Search questions…";
+  if ($("sidebar-topics-label"))
+    $("sidebar-topics-label").textContent = isSD
+      ? "System Design Modules"
+      : "Notebooks & Topics";
+  if ($("new-topic-label"))
+    $("new-topic-label").textContent = isSD ? "New Module" : "New Topic";
   $$(".nav-item").forEach((el) =>
     el.classList.toggle("active", el.dataset.nav === mode),
   );
-  if (!isQA && $("search-input")) {
+  if (inNotes) renderTopicsList();
+  else if ($("search-input")) {
     $("search-input").value = "";
     renderTopicsList();
   }
@@ -117,9 +132,13 @@ const getEffectiveTheme = () =>
       ? "dark"
       : "light"
     : state.theme;
+let lastMermaidTheme = null;
+const mmCache = new Map();
 function initMermaid() {
-  const t = getEffectiveTheme(),
-    mm = {
+  const t = getEffectiveTheme();
+  if (lastMermaidTheme === t) return;
+  lastMermaidTheme = t;
+  const mm = {
       dark: [
         "#162638",
         "#F5F5F5",
@@ -357,18 +376,28 @@ function applyStatusFilter() {
 // ── MARKDOWN & HIGHLIGHTING ───────────────────────────────
 async function renderMdWithMermaid(el, md) {
   el.innerHTML = "";
+  const theme = getEffectiveTheme();
   for (const part of (md || "").split(/(```mermaid[\s\S]*?```)/g)) {
     const mm = part.match(/^```mermaid\n?([\s\S]*?)```$/);
     if (mm) {
-      const w = document.createElement("div");
+      const w = document.createElement("div"),
+        src = mm[1].trim(),
+        key = `${theme}:${src}`;
       w.className = "mermaid-wrapper";
+      w.title = "Click to zoom diagram";
       try {
-        w.innerHTML = (
-          await mermaid.render(
-            "mm" + Math.random().toString(36).slice(2),
-            mm[1].trim(),
-          )
-        ).svg;
+        let svg = mmCache.get(key);
+        if (!svg) {
+          svg = (
+            await mermaid.render(
+              "mm" + Math.random().toString(36).slice(2),
+              src,
+            )
+          ).svg;
+          if (mmCache.size > 80) mmCache.clear();
+          mmCache.set(key, svg);
+        }
+        w.innerHTML = svg;
       } catch (e) {
         w.innerHTML = `<pre style="color:var(--red);font-size:.8rem;padding:8px">Diagram error: ${esc(e.message)}</pre>`;
       }
@@ -590,15 +619,18 @@ async function loadTopics() {
   ];
   renderTopicsList();
 }
+const modeTopics = () =>
+  state.topics.filter((t) =>
+    state.mode === "sd" ? isSDTopic(t) : !isSDTopic(t),
+  );
 function renderTopicsList(filter = "") {
   const el = $("topics-list"),
+    base = modeTopics(),
     list = filter
-      ? state.topics.filter((t) =>
-          t.name.toLowerCase().includes(filter.toLowerCase()),
-        )
-      : state.topics;
+      ? base.filter((t) => t.name.toLowerCase().includes(filter.toLowerCase()))
+      : base;
   if (!list.length) {
-    el.innerHTML = `<div style="padding:12px;font-size:.82rem;color:var(--text-3)">${filter ? "No topics match." : "No topics yet."}</div>`;
+    el.innerHTML = `<div style="padding:12px;font-size:.82rem;color:var(--text-3)">${filter ? "No matches." : state.mode === "sd" ? "No modules yet." : "No topics yet."}</div>`;
     return;
   }
   const item = (t) =>
@@ -627,17 +659,22 @@ const saveExpandedState = () =>
       !b.classList.contains("collapsed"),
     ),
   );
-async function loadTopic(id) {
-  setAppMode("qa");
+async function loadTopic(id, selectCid = null) {
+  const topic = state.topics.find((t) => t.id === id);
+  if (!topic) return;
+  const isSd = isSDTopic(topic);
+  setAppMode(isSd ? "sd" : "qa");
   if (id !== state.currentTopicId) {
     state.expandedSections.clear();
     state.statusFilter = "all";
     state.focusedCardId = null;
+    state.activeConceptId = selectCid;
+  } else if (selectCid) {
+    state.activeConceptId = selectCid;
   }
   state.currentTopicId = id;
+  state.activeTopicObj = topic;
   renderTopicsList();
-  const topic = state.topics.find((t) => t.id === id);
-  if (!topic) return;
   $("header-title").textContent = topic.name;
   const ha = $("header-actions");
   ha.innerHTML = "";
@@ -651,8 +688,10 @@ async function loadTopic(id) {
     },
     canEdit = !topic._shared || topic._perm === "edit";
   if (canEdit) {
-    mk("btn btn-primary btn-sm", ic(P.plus, 2.2, 14) + " Add Question", () =>
-      openEditor(null, id),
+    mk(
+      "btn btn-primary btn-sm",
+      ic(P.plus, 2.2, 14) + (isSd ? " Add Concept" : " Add Question"),
+      () => openEditor(null, id),
     );
     mk(
       "btn btn-ghost btn-sm",
@@ -674,16 +713,18 @@ async function loadTopic(id) {
         '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
       ),
       () => openTopicModal(topic),
-      "Topic options",
+      isSd ? "Module options" : "Topic options",
     );
   }
   $("content").innerHTML =
     `<div class="loading-center"><div class="spinner"></div></div>`;
   const [{ data: s }, { data: q, error }] = await fetchTopicData(id);
-  if (error) return toast("Failed to load questions", "err");
+  if (error) return toast("Failed to load content", "err");
   state.sections = s || [];
   state.questions = q || [];
-  renderTopicContent(state.questions, state.sections, topic, !canEdit);
+  if (isSd)
+    renderSystemDesignContent(state.questions, state.sections, topic, !canEdit);
+  else renderTopicContent(state.questions, state.sections, topic, !canEdit);
 }
 async function toggleQCard(card) {
   const opening = !card.classList.contains("open");
@@ -707,13 +748,16 @@ async function toggleQCard(card) {
   }, 240);
 }
 async function openPublicTopic(topic) {
-  setAppMode("qa");
+  const isSd = isSDTopic(topic);
+  setAppMode(isSd ? "sd" : "qa");
   if (topic.id !== state.currentTopicId) {
     state.expandedSections.clear();
     state.statusFilter = "all";
     state.focusedCardId = null;
+    state.activeConceptId = null;
   }
   state.currentTopicId = topic.id;
+  state.activeTopicObj = topic;
   renderTopicsList();
   $("header-title").textContent = topic.name;
   const ha = $("header-actions");
@@ -727,10 +771,11 @@ async function openPublicTopic(topic) {
   $("content").innerHTML =
     `<div class="loading-center"><div class="spinner"></div></div>`;
   const [{ data: s }, { data: q, error }] = await fetchTopicData(topic.id);
-  if (error) return toast("Failed to load questions", "err");
+  if (error) return toast("Failed to load content", "err");
   state.sections = s || [];
   state.questions = q || [];
-  renderTopicContent(state.questions, state.sections, topic, true);
+  if (isSd) renderSystemDesignContent(state.questions, state.sections, topic, true);
+  else renderTopicContent(state.questions, state.sections, topic, true);
 }
 function formatUpdated(iso) {
   if (!iso) return { label: "Recently", full: "" };
@@ -813,34 +858,177 @@ function renderTopicContent(questions, sections, topic, ro) {
     ? `<div class="study-bar"><div class="filter-pills">${["all", "unseen", "review", "mastered"].map((f) => `<button class="filter-pill${state.statusFilter === f ? " active" : ""}" data-filter="${f}">${f[0].toUpperCase() + f.slice(1)}</button>`).join("")}</div><div class="study-progress-summary"><span id="progress-summary-text">0/${questions.length} mastered</span><div class="mini-progress-track"><div class="mini-progress-fill" id="progress-summary-fill"></div></div></div></div>`
     : "";
   content.innerHTML = `<div class="topic-meta">${pubBadge}<span class="badge badge-blue">${plural(questions.length, "question")}</span>${sections.length ? `<span class="badge badge-neutral">${plural(sections.length, "section")}</span>` : ""}${topic.description ? `<span style="font-size:.82rem;color:var(--text-3)">${esc(topic.description)}</span>` : ""}</div>${studyBar}<div class="sections-container">${html}</div>`;
-  $$(".filter-pill", content).forEach((b) =>
-    b.addEventListener("click", () => {
-      state.statusFilter = b.dataset.filter;
-      applyStatusFilter();
-    }),
-  );
-  $$(".q-card", content).forEach((card) => {
-    card.querySelector(".q-header").addEventListener("click", async (e) => {
-      if (e.target.closest(".q-actions,.q-status,a")) return;
+  content.onclick = async (e) => {
+    const fp = e.target.closest(".filter-pill");
+    if (fp) {
+      state.statusFilter = fp.dataset.filter;
+      return applyStatusFilter();
+    }
+    const act = e.target.closest(".q-ask,.q-edit,.q-delete,.q-move,.q-status");
+    if (act) {
+      e.stopPropagation();
+      const id = act.dataset.id || act.closest(".q-card")?.dataset.id;
+      if (act.classList.contains("q-status")) return cycleQStatus(id, act);
+      if (ro) return;
+      if (act.classList.contains("q-ask")) return openAskAI("q", id);
+      if (act.classList.contains("q-edit")) return openEditor(id, topic.id);
+      if (act.classList.contains("q-delete")) return deleteQuestion(id);
+      if (act.classList.contains("q-move"))
+        return openMoveModal(id, act.dataset.section);
+    }
+    const hdr = e.target.closest(".q-header");
+    if (hdr && !e.target.closest("a")) {
+      const card = hdr.closest(".q-card");
       setFocusedCard(card, false);
       await toggleQCard(card);
-    });
-    card.querySelector(".q-status")?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      cycleQStatus(card.dataset.id, e.currentTarget);
-    });
-  });
-  if (!ro)
-    [
-      [".q-ask", (b) => openAskAI("q", b.dataset.id)],
-      [".q-edit", (b) => openEditor(b.dataset.id, topic.id)],
-      [".q-delete", (b) => deleteQuestion(b.dataset.id)],
-      [".q-move", (b) => openMoveModal(b.dataset.id, b.dataset.section)],
-    ].forEach(([s, f]) =>
-      $$(s, content).forEach((b) => b.addEventListener("click", () => f(b))),
-    );
+    }
+  };
   updateProgressUI();
   applyStatusFilter();
+}
+const sdStatusLabel = (s) =>
+  s === "mastered" ? "Revised" : s === "review" ? "In Progress" : "To Read";
+async function renderSystemDesignContent(concepts, sections, topic, ro) {
+  const content = $("content"),
+    plural = (n, w) => `${n} ${w}${n !== 1 ? "s" : ""}`,
+    upd = formatUpdated(topic.updated_at || topic.created_at);
+  const pubBadge = topic._shared
+    ? `<span class="badge badge-blue">${ic(PEOPLE, 2.2, 11)} Shared by ${esc(topic._owner || "someone")} · ${topic._perm === "edit" ? "Can edit" : "View only"}</span>`
+    : topic.is_public
+      ? `<span class="badge badge-green">${ic('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>', 2.2, 11)} Public${topic._author ? ` · by ${esc(topic._author)}` : ""}</span><span class="badge badge-neutral" title="${escAttr(upd.full)}">Updated ${esc(upd.label)}</span>`
+      : `<span class="badge badge-yellow">${ic(P.lock, 2.2, 11)} Private</span>`;
+  content.onclick = null;
+  if (!concepts.length && !sections.length) {
+    content.innerHTML = `<div class="topic-meta">${pubBadge}</div><div class="empty-state">${ic('<rect x="2" y="3" width="8" height="6" rx="1.5"/><rect x="14" y="3" width="8" height="6" rx="1.5"/><rect x="8" y="15" width="8" height="6" rx="1.5"/><path d="M6 9v3h12V9M12 12v3"/>', 1.4, 48)}<h2>No concepts yet</h2><p>${ro ? "This module has no concepts yet." : 'Click "Add Concept" to write your first System Design note, or "Add Section" to group topics.'}</p>${ro ? "" : `<button class="btn btn-primary" onclick="openEditor(null,'${topic.id}')">${ic(P.plus, 2.2, 14)} Add first concept</button>`}</div>`;
+    return;
+  }
+  const secMap = new Map(sections.map((s) => [s.id, s.name])),
+    ordered = [
+      ...sections.flatMap((s) => concepts.filter((c) => c.section_id === s.id)),
+      ...concepts.filter((c) => !c.section_id || !secMap.has(c.section_id)),
+    ];
+  if (!ordered.some((c) => c.id === state.activeConceptId))
+    state.activeConceptId = ordered[0]?.id || null;
+  const doneCnt = ordered.filter((c) => getQStatus(c.id) === "mastered").length,
+    pct = ordered.length ? Math.round((doneCnt / ordered.length) * 100) : 0;
+  const f = state.statusFilter,
+    visible = ordered.filter((c) => f === "all" || getQStatus(c.id) === f);
+  const renderNavGroup = (label, items) =>
+    items.length
+      ? `<div class="sd-sec-lbl"><span>${esc(label)}</span><span>${items.length}</span></div>` +
+        items
+          .map(
+            (c) =>
+              `<div class="sd-item${c.id === state.activeConceptId ? " active" : ""}" data-cid="${c.id}"><span class="sd-dot" data-s="${getQStatus(c.id)}"></span><span class="truncate">${esc(c.question)}</span></div>`,
+          )
+          .join("")
+      : "";
+  const navHtml =
+    sections
+      .map((s) =>
+        renderNavGroup(
+          s.name,
+          visible.filter((c) => c.section_id === s.id),
+        ),
+      )
+      .join("") +
+    renderNavGroup(
+      sections.length ? "General" : "Concepts",
+      visible.filter((c) => !c.section_id || !secMap.has(c.section_id)),
+    );
+  content.innerHTML = `<div class="topic-meta">${pubBadge}<span class="badge badge-blue">${plural(concepts.length, "concept")}</span>${sections.length ? `<span class="badge badge-neutral">${plural(sections.length, "section")}</span>` : ""}${topic.description ? `<span style="font-size:.82rem;color:var(--text-3)">${esc(topic.description)}</span>` : ""}</div><div class="sd-shell"><aside class="sd-nav"><div class="sd-nav-head"><div class="filter-pills">${[
+    ["all", "All"],
+    ["unseen", "To Read"],
+    ["review", "In Progress"],
+    ["mastered", "Revised"],
+  ]
+    .map(
+      ([k, l]) =>
+        `<button type="button" class="filter-pill${f === k ? " active" : ""}" data-filter="${k}">${l}</button>`,
+    )
+    .join("")}</div><div class="study-progress-summary"><span>${doneCnt}/${ordered.length} revised (${pct}%)</span><div class="mini-progress-track"><div class="mini-progress-fill" style="width:${pct}%"></div></div></div></div><div id="sd-nav-list">${navHtml || '<div style="padding:12px;font-size:.8rem;color:var(--text-3)">No concepts match filter.</div>'}</div></aside><section class="sd-reader" id="sd-reader"></section></div>`;
+
+  const renderConcept = async (cid) => {
+    state.activeConceptId = cid;
+    $$(".sd-item", content).forEach((el) =>
+      el.classList.toggle("active", el.dataset.cid === cid),
+    );
+    const reader = $("sd-reader"),
+      c = ordered.find((x) => x.id === cid);
+    if (!c) {
+      reader.innerHTML = `<div class="empty-state" style="padding:40px 20px"><h3>No concept selected</h3><p>Pick a concept from the left index or add a new one.</p></div>`;
+      return;
+    }
+    const idx = ordered.indexOf(c),
+      prev = ordered[idx - 1],
+      next = ordered[idx + 1],
+      st = getQStatus(c.id),
+      secName = secMap.get(c.section_id) || "",
+      acts = ro
+        ? ""
+        : `<button type="button" class="btn-icon sd-ask" title="Ask AI">${ic(SPARK)}</button><button type="button" class="btn-icon sd-move" title="Move to section">${ic('<path d="M5 9l4-4 4 4"/><path d="M9 5v14"/><path d="M19 15l-4 4-4-4"/><path d="M15 19V5"/>')}</button><button type="button" class="btn-icon sd-edit" title="Edit">${ic(P.edit)}</button><button type="button" class="btn-icon sd-del" title="Delete">${ic(TR('<path d="M10 11v6M14 11v6"/>'))}</button>`;
+    reader.innerHTML = `<div class="sd-reader-head"><div><div class="flex items-center gap-1" style="margin-bottom:6px;flex-wrap:wrap">${secName ? `<span class="badge badge-neutral">${esc(secName)}</span>` : ""}<button type="button" class="q-status" id="sd-status-btn" data-status="${st}" title="Click to cycle revision status">${ic(st === "mastered" ? P.check : '<circle cx="12" cy="12" r="9"/>', 2.2)}<span>${sdStatusLabel(st)}</span></button></div><h2 class="sd-reader-title">${esc(c.question)}</h2></div><div class="flex items-center gap-1">${acts}</div></div><div id="sd-toc" class="sd-toc hidden"></div><div id="sd-article" class="md-body"></div><div class="sd-pager">${prev ? `<button type="button" class="btn btn-ghost btn-sm" data-jump="${prev.id}">← ${esc(prev.question)}</button>` : "<span></span>"}${next ? `<button type="button" class="btn btn-ghost btn-sm" data-jump="${next.id}">${esc(next.question)} →</button>` : ""}</div>`;
+    const art = $("sd-article");
+    if ((c.answer || "").trim()) {
+      await renderMdWithMermaid(art, c.answer);
+      const hs = [...art.querySelectorAll("h1,h2,h3")];
+      if (hs.length >= 2) {
+        const toc = $("sd-toc");
+        toc.innerHTML =
+          `<span class="sd-toc-lbl">Contents</span>` +
+          hs
+            .map((h, i) => {
+              const hid = `sd-h-${i}`;
+              h.id = hid;
+              return `<a href="#${hid}" data-hid="${hid}">${esc(h.textContent)}</a>`;
+            })
+            .join("");
+        toc.classList.remove("hidden");
+      }
+    } else {
+      art.innerHTML = `<p style="color:var(--text-3)">No notes written yet.${ro ? "" : " Click Edit to start writing."}</p>`;
+    }
+  };
+  content.onclick = async (e) => {
+    const fp = e.target.closest(".filter-pill");
+    if (fp) {
+      state.statusFilter = fp.dataset.filter;
+      return renderSystemDesignContent(concepts, sections, topic, ro);
+    }
+    const item = e.target.closest(".sd-item");
+    if (item) return renderConcept(item.dataset.cid);
+    const jmp = e.target.closest("[data-jump]");
+    if (jmp) {
+      await renderConcept(jmp.dataset.jump);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    const tocLnk = e.target.closest("#sd-toc a");
+    if (tocLnk) {
+      e.preventDefault();
+      $(tocLnk.dataset.hid)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    const cId = state.activeConceptId;
+    if (!cId) return;
+    if (e.target.closest("#sd-status-btn")) {
+      const o = ["unseen", "review", "mastered"],
+        n = o[(o.indexOf(getQStatus(cId)) + 1) % 3];
+      if (n === "unseen") delete state.progress[cId];
+      else state.progress[cId] = n;
+      saveProgress();
+      return renderSystemDesignContent(concepts, sections, topic, ro);
+    }
+    if (ro) return;
+    if (e.target.closest(".sd-ask")) return openAskAI("q", cId);
+    if (e.target.closest(".sd-edit")) return openEditor(cId, topic.id);
+    if (e.target.closest(".sd-del")) return deleteQuestion(cId);
+    if (e.target.closest(".sd-move")) {
+      const c = ordered.find((x) => x.id === cId);
+      return openMoveModal(cId, c?.section_id || "");
+    }
+  };
+  await renderConcept(state.activeConceptId);
 }
 function renderQCard(q, num, ro, sid) {
   const status = getQStatus(q.id),
@@ -1097,8 +1285,21 @@ function openEditor(qId, tid) {
   const ti = $("q-title-input"),
     ta = $("answer-editor"),
     sel = $("q-section-select"),
+    topic = state.topics.find((t) => t.id === tid) || state.activeTopicObj,
+    isSd = isSDTopic(topic),
     q = qId ? state.questions.find((x) => x.id === qId) : null;
-  $("editor-mode-label").textContent = qId ? "Edit Question" : "New Question";
+  $("editor-modal").classList.toggle("is-sd", isSd);
+  $("editor-mode-label").textContent = qId
+    ? isSd
+      ? "Edit Concept"
+      : "Edit Question"
+    : isSd
+      ? "New Concept"
+      : "New Question";
+  ti.placeholder = isSd
+    ? "Concept title (e.g. Consistent Hashing, Design URL Shortener)…"
+    : "Write your interview question here (Markdown supported)…";
+  $("editor-save").textContent = isSd ? "Save Concept" : "Save Question";
   sel.innerHTML =
     `<option value="">Unsectioned</option>` +
     state.sections
@@ -1155,14 +1356,16 @@ $("editor-close").onclick = $("editor-cancel").onclick = closeEditor;
 $("editor-save").onclick = async () => {
   const question = $("q-title-input").value.trim(),
     answer = $("answer-editor").value.trim(),
-    section_id = $("q-section-select").value || null;
-  if (!question) return toast("Please enter a question", "err");
+    section_id = $("q-section-select").value || null,
+    isSd = $("editor-modal").classList.contains("is-sd");
+  if (!question)
+    return toast(isSd ? "Please enter a concept title" : "Please enter a question", "err");
   const btn = $("editor-save"),
     topicId = state.editingTopicId,
     qId = state.editingQId;
   btn.disabled = true;
   btn.innerHTML = `${spin(14)} Saving…`;
-  const { error } = await (qId
+  const { data: savedRow, error } = await (qId
     ? sb
         .from("questions")
         .update({
@@ -1173,6 +1376,8 @@ $("editor-save").onclick = async () => {
         })
         .eq("id", qId)
         .eq("topic_id", topicId)
+        .select("id")
+        .single()
     : sb
         .from("questions")
         .insert({
@@ -1182,11 +1387,22 @@ $("editor-save").onclick = async () => {
           topic_id: topicId,
           user_id: ownerId(topicId),
           sort_order: state.questions.length,
-        }));
+        })
+        .select("id")
+        .single());
   btn.disabled = false;
-  btn.textContent = "Save Question";
+  btn.textContent = isSd ? "Save Concept" : "Save Question";
   if (error) return toast("Save failed: " + error.message, "err");
-  toast(qId ? "Question updated" : "Question added");
+  if (savedRow?.id) state.activeConceptId = savedRow.id;
+  toast(
+    qId
+      ? isSd
+        ? "Concept updated"
+        : "Question updated"
+      : isSd
+        ? "Concept added"
+        : "Question added",
+  );
   touchTopicUpdated(topicId);
   closeEditor();
   saveExpandedState();
@@ -1225,6 +1441,16 @@ function insertMarkdown(ta, action) {
         "",
         "",
       ],
+      "sd-concept": [
+        "## Overview\nExplain what this concept is and the problem it solves.\n\n## How It Works\n- Step 1\n- Step 2\n\n## Architecture\n```mermaid\ngraph LR\n  Client --> LB[Load Balancer] --> Service --> Store[(Database)]\n```\n\n## Trade-offs & Bottlenecks\n| Aspect | Pros | Cons |\n|---|---|---|\n| Consistency / Latency | | |\n\n## Real-World Examples\n- Example 1\n",
+        "",
+        "",
+      ],
+      "sd-hld": [
+        "## 1. Requirements\n**Functional:**\n- \n\n**Non-Functional:**\n- Availability, Latency, Scale\n\n## 2. Capacity Estimation\n- QPS / Storage / Bandwidth\n\n## 3. API & Data Model\n- `POST /api/...`\n\n## 4. High-Level Architecture\n```mermaid\ngraph LR\n  User --> Gateway[API Gateway] --> App[Service] --> Cache[(Redis)]\n  App --> DB[(Primary DB)]\n```\n\n## 5. Deep Dives & Scaling\n- Partitioning, caching, failure handling\n",
+        "",
+        "",
+      ],
     };
   const [before, after, ph] = map[action] || ["", "", ""];
   ta.setRangeText(before + (sel || ph) + after, s, e, "select");
@@ -1244,21 +1470,38 @@ async function deleteQuestion(id) {
   await loadTopics();
 }
 
-$("new-topic-btn").onclick = () => openTopicModal(null);
-function openTopicModal(topic = null) {
+$("new-topic-btn").onclick = () =>
+  openTopicModal(null, state.mode === "sd" ? "sd" : "qa");
+function openTopicModal(topic = null, kind = null) {
+  const k = topic ? topic.kind || "qa" : kind || (state.mode === "sd" ? "sd" : "qa");
+  const isSd = k === "sd";
   state.editingTopicId = topic?.id || null;
-  $("topic-modal-title").textContent = topic ? "Edit Topic" : "New Topic";
+  state.editingTopicKind = k;
+  $("topic-modal-title").textContent = topic
+    ? isSd
+      ? "Edit Module"
+      : "Edit Topic"
+    : isSd
+      ? "New System Design Module"
+      : "New Topic";
+  $("topic-name").placeholder = isSd
+    ? "e.g. Distributed Systems, Caching, HLD Case Studies…"
+    : "e.g. React, System Design, SQL…";
   $("topic-name").value = topic?.name || "";
   $("topic-desc").value = topic?.description || "";
   $("topic-public").checked = topic?.is_public || false;
-  $("topic-save").textContent = topic ? "Save Changes" : "Create Topic";
+  $("topic-save").textContent = topic
+    ? "Save Changes"
+    : isSd
+      ? "Create Module"
+      : "Create Topic";
   $("topic-delete-btn")?.remove();
   if (topic) {
     const d = document.createElement("button");
     d.id = "topic-delete-btn";
     d.className = "btn btn-danger btn-sm";
     d.type = "button";
-    d.textContent = "Delete Topic";
+    d.textContent = isSd ? "Delete Module" : "Delete Topic";
     d.onclick = () => deleteTopic(topic.id);
     $("topic-form").querySelector(".topic-form-actions").prepend(d);
   }
@@ -1273,18 +1516,20 @@ $("topic-form").onsubmit = async () => {
   if (!name) return toast("Name required", "err");
   const btn = $("topic-save"),
     id = state.editingTopicId,
-    payload = { name, description, is_public };
+    k = state.editingTopicKind,
+    payload = k === "sd" ? { name, description, is_public, kind: "sd" } : { name, description, is_public };
   btn.disabled = true;
   btn.innerHTML = spin(13);
-  const { error } = await (id
-    ? sb.from("topics").update(payload).eq("id", id)
-    : sb.from("topics").insert({ ...payload, user_id: state.user.id }));
+  const { data: created, error } = await (id
+    ? sb.from("topics").update(payload).eq("id", id).select("id").single()
+    : sb.from("topics").insert({ ...payload, user_id: state.user.id }).select("id").single());
   btn.disabled = false;
   if (error) return toast(error.message, "err");
-  toast(id ? "Topic updated" : "Topic created");
+  toast(id ? "Updated" : k === "sd" ? "Module created" : "Topic created");
   hide("topic-modal");
   await loadTopics();
   if (id) await loadTopic(id);
+  else if (created?.id) await loadTopic(created.id);
 };
 async function deleteTopic(id) {
   if (
@@ -1305,20 +1550,26 @@ async function deleteTopic(id) {
     .eq("user_id", uid);
   if (error) return toast("Failed to delete topic", "err");
   state.currentTopicId = null;
-  toast("Topic deleted");
+  toast("Deleted");
   await loadTopics();
-  showWelcome();
+  showWelcome(state.mode === "sd" ? "sd" : "qa");
 }
-function showWelcome() {
-  setAppMode("qa");
+function showWelcome(mode = "qa") {
+  const isSd = mode === "sd";
+  setAppMode(isSd ? "sd" : "qa");
   state.currentTopicId = null;
+  state.activeTopicObj = null;
   renderTopicsList();
-  $("header-title").textContent = "Interview Q&A";
+  $("header-title").textContent = isSd ? "System Design" : "Interview Q&A";
   $("header-actions").innerHTML = "";
-  const tc = state.topics.length,
-    tq = state.topics.reduce((a, t) => a + (t.questions?.[0]?.count ?? 0), 0);
+  const list = modeTopics(),
+    tc = list.length,
+    tq = list.reduce((a, t) => a + (t.questions?.[0]?.count ?? 0), 0),
+    icon = isSd
+      ? '<rect x="2" y="3" width="8" height="6" rx="1.5"/><rect x="14" y="3" width="8" height="6" rx="1.5"/><rect x="8" y="15" width="8" height="6" rx="1.5"/><path d="M6 9v3h12V9M12 12v3"/>'
+      : '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>';
   $("content").innerHTML =
-    `<div class="empty-state" style="gap:16px"><div class="dash-icon" style="width:56px;height:56px">${ic('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>', 1.8, 26)}</div><div><h2>Your Interview Q&amp;A Hub</h2><p style="margin-top:8px">${tc ? `You have <strong>${tc}</strong> topic${tc > 1 ? "s" : ""} and <strong>${tq}</strong> question${tq !== 1 ? "s" : ""}. Pick a topic from the left pane or create a new one.` : "No topics yet. Create your first topic to start."}</p></div><button class="btn btn-primary" onclick="openTopicModal(null)">${ic(P.plus, 2.2, 14)} ${tc ? "New Topic" : "Create first topic"}</button></div>`;
+    `<div class="empty-state" style="gap:16px"><div class="dash-icon" style="width:56px;height:56px">${ic(icon, 1.8, 26)}</div><div><h2>${isSd ? "System Design Knowledge Base" : "Your Interview Q&amp;A Hub"}</h2><p style="margin-top:8px">${tc ? `You have <strong>${tc}</strong> ${isSd ? "module" : "topic"}${tc > 1 ? "s" : ""} and <strong>${tq}</strong> ${isSd ? "concept" : "question"}${tq !== 1 ? "s" : ""}. Pick one from the left pane or create a new one.` : isSd ? "No System Design modules yet. Create your first module to start documenting concepts." : "No topics yet. Create your first topic to start."}</p></div><button class="btn btn-primary" onclick="openTopicModal(null,'${isSd ? "sd" : "qa"}')">${ic(P.plus, 2.2, 14)} ${tc ? (isSd ? "New Module" : "New Topic") : isSd ? "Create first module" : "Create first topic"}</button></div>`;
 }
 
 // ── SEARCH, SIDEBAR & NAV ─────────────────────────────────
@@ -1327,11 +1578,11 @@ $("search-input").addEventListener("input", (e) => {
   clearTimeout(searchTimer);
   const q = e.target.value.trim();
   if (!q) return renderTopicsList();
-  searchTimer = setTimeout(() => doSearch(q), 300);
+  searchTimer = setTimeout(() => doSearch(q), 250);
 });
 async function doSearch(q) {
   const el = $("topics-list"),
-    tids = state.topics.map((t) => t.id),
+    tids = modeTopics().map((t) => t.id),
     none = `<div style="padding:12px;font-size:.82rem;color:var(--text-3)">No results for "${esc(q)}"</div>`;
   if (!tids.length) return (el.innerHTML = none);
   const { data } = await sb
@@ -1353,7 +1604,7 @@ async function doSearch(q) {
       $("search-input").value = "";
       renderTopicsList();
       closeSidebar();
-      await loadTopic(tid);
+      await loadTopic(tid, qid);
       const card = document.querySelector(`.q-card[data-id="${qid}"]`);
       if (!card) return;
       const sec = card.closest(".section-block");
@@ -1381,7 +1632,11 @@ $("nav-dashboard").onclick = () => {
 };
 $("nav-qa").onclick = () => {
   closeSidebar();
-  showWelcome();
+  showWelcome("qa");
+};
+$("nav-sd").onclick = () => {
+  closeSidebar();
+  showWelcome("sd");
 };
 $("nav-dsa").onclick = () => {
   closeSidebar();
@@ -1511,14 +1766,15 @@ const mkInsightBars = (obj, asc, limit, key) =>
 async function showDashboard() {
   setAppMode("dashboard");
   state.currentTopicId = null;
+  state.activeTopicObj = null;
   renderTopicsList();
   $("header-title").textContent = "Home";
   $("header-actions").innerHTML = "";
-  const tc = state.topics.length,
-    tq = state.topics.reduce((a, t) => a + (t.questions?.[0]?.count ?? 0), 0),
+  const qaList = state.topics.filter((t) => !isSDTopic(t)),
+    sdList = state.topics.filter(isSDTopic),
+    cntQ = (arr) => arr.reduce((a, t) => a + (t.questions?.[0]?.count ?? 0), 0),
     h = new Date().getHours(),
-    greet =
-      h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+    greet = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
   const uName =
     state.user?.user_metadata?.full_name ||
     (state.user?.email || "").split("@")[0] ||
@@ -1526,7 +1782,7 @@ async function showDashboard() {
   const card = (icon, title, desc, stat, fn) =>
     `<button class="dash-card" onclick="${fn}"><div class="dash-icon">${icon}</div><h3>${title}</h3><p>${desc}</p><span class="badge badge-blue">${stat}</span></button>`;
   $("content").innerHTML =
-    `<div class="dash-hero"><div><div class="dash-hero-title">${greet}, ${esc(uName)}</div><div class="dash-hero-sub">Your Microsoft-inspired PrepVault workspace for interview Q&amp;A and spaced-repetition DSA.</div></div><div class="dash-hero-actions"><button class="btn btn-ghost btn-sm" onclick="openTopicModal(null)">${ic(P.plus, 2.2, 14)} New Topic</button><button class="btn btn-primary btn-sm" onclick="showDSA().then(()=>openDsaModal())">${ic(P.plus, 2.2, 14)} New DSA Problem</button></div></div><div class="dash-grid">${card(ic('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>', 1.9, 22), "Interview Q&amp;A", "Store and revise interview questions and Markdown/Mermaid answers organised by topic and section.", `${tc} topic${tc !== 1 ? "s" : ""} · ${tq} question${tq !== 1 ? "s" : ""}`, "showWelcome()")}${card(ic('<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>', 1.9, 22), "Practice DSA", "Track coding problems by topic, algorithm, confidence levels, blind study mode, and spaced repetition.", '<span id="dash-dsa-stat">Loading…</span>', "showDSA()")}</div><div id="dash-public-topics"><div class="loading-center" style="padding:36px"><div class="spinner"></div></div></div>`;
+    `<div class="dash-hero"><div><div class="dash-hero-title">${greet}, ${esc(uName)}</div><div class="dash-hero-sub">Your Microsoft-inspired PrepVault workspace for interview Q&amp;A, system design, and DSA.</div></div><div class="dash-hero-actions"><button class="btn btn-ghost btn-sm" onclick="openTopicModal(null,'qa')">${ic(P.plus, 2.2, 14)} New Topic</button><button class="btn btn-ghost btn-sm" onclick="openTopicModal(null,'sd')">${ic(P.plus, 2.2, 14)} New Module</button><button class="btn btn-primary btn-sm" onclick="showDSA().then(()=>openDsaModal())">${ic(P.plus, 2.2, 14)} New DSA Problem</button></div></div><div class="dash-grid">${card(ic('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>', 1.9, 22), "Interview Q&amp;A", "Store and revise interview questions and Markdown/Mermaid answers organised by topic and section.", `${qaList.length} topic${qaList.length !== 1 ? "s" : ""} · ${cntQ(qaList)} question${cntQ(qaList) !== 1 ? "s" : ""}`, "showWelcome('qa')")}${card(ic('<rect x="2" y="3" width="8" height="6" rx="1.5"/><rect x="14" y="3" width="8" height="6" rx="1.5"/><rect x="8" y="15" width="8" height="6" rx="1.5"/><path d="M6 9v3h12V9M12 12v3"/>', 1.9, 22), "System Design", "Document topic-wise architecture guides, trade-offs, HLD case studies, and interactive Mermaid diagrams.", `${sdList.length} module${sdList.length !== 1 ? "s" : ""} · ${cntQ(sdList)} concept${cntQ(sdList) !== 1 ? "s" : ""}`, "showWelcome('sd')")}${card(ic('<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>', 1.9, 22), "Practice DSA", "Track coding problems by topic, algorithm, confidence levels, blind study mode, and spaced repetition.", '<span id="dash-dsa-stat">Loading…</span>', "showDSA()")}</div><div id="dash-public-topics"><div class="loading-center" style="padding:36px"><div class="spinner"></div></div></div>`;
   const [err] = await Promise.all([loadDsa(), renderPublicTopics()]);
   const el = $("dash-dsa-stat");
   if (el)
@@ -2446,7 +2702,7 @@ async function renderPublicTopics() {
   if (!el) return;
   const { data: pubData, error } = await sb
     .from("topics")
-    .select("id,user_id,name,description,is_public,created_at,updated_at,questions(count)")
+    .select("id,user_id,name,description,is_public,kind,created_at,updated_at,questions(count)")
     .eq("is_public", true)
     .order("updated_at", { ascending: false });
   if (error) {
@@ -2466,44 +2722,57 @@ async function renderPublicTopics() {
       nameMap.get(t.user_id) ||
       (t.user_id === state.user?.id ? selfName || "You" : "PrepVault Member"),
   }));
-  const renderGrid = (q = "") => {
-    const s = q.trim().toLowerCase();
-    const list = s
-      ? topics.filter((t) =>
-          `${t.name || ""}\n${t.description || ""}\n${t._author || ""}`
-            .toLowerCase()
-            .includes(s),
-        )
-      : topics;
+  let pubKind = "all",
+    pubQ = "";
+  const renderGrid = () => {
+    const s = pubQ.trim().toLowerCase(),
+      list = topics.filter((t) => {
+        if (pubKind === "qa" && isSDTopic(t)) return false;
+        if (pubKind === "sd" && !isSDTopic(t)) return false;
+        return !s || `${t.name || ""}\n${t.description || ""}\n${t._author || ""}`.toLowerCase().includes(s);
+      });
     const grid = $("pub-grid");
     if (!grid) return;
     if (!list.length) {
-      grid.innerHTML = `<div style="grid-column:1/-1;padding:28px;text-align:center;font-size:.85rem;color:var(--text-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl)">${topics.length ? "No public topics match your search." : "No public topics yet. Mark any topic as Public in Topic options to share it here."}</div>`;
+      grid.innerHTML = `<div style="grid-column:1/-1;padding:28px;text-align:center;font-size:.85rem;color:var(--text-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl)">${topics.length ? "No public topics match your filter." : "No public topics yet. Mark any topic or module as Public to share it here."}</div>`;
       return;
     }
     grid.innerHTML = list
       .map((t) => {
-        const cnt = t.questions?.[0]?.count ?? 0;
-        const upd = formatUpdated(t.updated_at || t.created_at);
-        const ownTag =
-          t.user_id === state.user?.id
-            ? ' <span class="badge badge-blue" style="padding:1px 6px;font-size:.66rem">You</span>'
-            : "";
-        return `<div class="pub-card" data-pid="${t.id}"><div class="pub-card-top"><div class="pub-card-title">${esc(t.name)}</div><span class="badge badge-neutral" style="flex-shrink:0">${cnt} Q</span></div>${t.description ? `<div class="pub-card-desc">${esc(t.description)}</div>` : ""}<div class="pub-card-foot"><div class="pub-author"><span class="pub-avatar">${esc((t._author || "P")[0].toUpperCase())}</span><span class="truncate" title="${escAttr(t._author)}">${esc(t._author)}</span>${ownTag}</div><span class="pub-updated" title="Last updated: ${escAttr(upd.full)}">Updated ${esc(upd.label)}</span></div></div>`;
+        const cnt = t.questions?.[0]?.count ?? 0,
+          isSd = isSDTopic(t),
+          upd = formatUpdated(t.updated_at || t.created_at),
+          ownTag =
+            t.user_id === state.user?.id
+              ? ' <span class="badge badge-blue" style="padding:1px 6px;font-size:.66rem">You</span>'
+              : "";
+        return `<div class="pub-card" data-pid="${t.id}"><div class="pub-card-top"><div class="pub-card-title">${esc(t.name)}</div><div class="flex items-center gap-1" style="flex-shrink:0"><span class="badge ${isSd ? "badge-copilot" : "badge-teal"}">${isSd ? "System Design" : "Q&amp;A"}</span><span class="badge badge-neutral">${cnt} ${isSd ? "C" : "Q"}</span></div></div>${t.description ? `<div class="pub-card-desc">${esc(t.description)}</div>` : ""}<div class="pub-card-foot"><div class="pub-author"><span class="pub-avatar">${esc((t._author || "P")[0].toUpperCase())}</span><span class="truncate" title="${escAttr(t._author)}">${esc(t._author)}</span>${ownTag}</div><span class="pub-updated" title="Last updated: ${escAttr(upd.full)}">Updated ${esc(upd.label)}</span></div></div>`;
       })
       .join("");
-    $$(".pub-card", grid).forEach((card) =>
-      card.addEventListener("click", () => {
-        const t = topics.find((x) => x.id === card.dataset.pid);
-        if (!t) return;
-        if (state.topics.some((x) => x.id === t.id)) loadTopic(t.id);
-        else openPublicTopic(t);
-      }),
-    );
   };
-  el.innerHTML = `<div class="pub-section"><div class="pub-head"><div class="pub-title-wrap"><h3>Public Topics</h3><span class="badge badge-green">${topics.length}</span></div>${topics.length ? `<input class="input pub-search" id="pub-search" type="search" placeholder="Filter public topics or authors…">` : ""}</div><div id="pub-grid" class="pub-grid"></div></div>`;
+  el.innerHTML = `<div class="pub-section"><div class="pub-head"><div class="pub-title-wrap"><h3>Public Topics</h3><span class="badge badge-green">${topics.length}</span></div>${topics.length ? `<div class="flex items-center gap-2" style="flex-wrap:wrap"><div class="filter-pills" id="pub-kind-pills">${[["all", "All"], ["qa", "Q&amp;A"], ["sd", "System Design"]].map(([k, l]) => `<button type="button" class="filter-pill${k === "all" ? " active" : ""}" data-pk="${k}">${l}</button>`).join("")}</div><input class="input pub-search" id="pub-search" type="search" placeholder="Filter public topics or authors…"></div>` : ""}</div><div id="pub-grid" class="pub-grid"></div></div>`;
   renderGrid();
-  $("pub-search")?.addEventListener("input", (e) => renderGrid(e.target.value));
+  $("pub-grid")?.addEventListener("click", (e) => {
+    const card = e.target.closest(".pub-card");
+    if (!card) return;
+    const t = topics.find((x) => x.id === card.dataset.pid);
+    if (!t) return;
+    if (state.topics.some((x) => x.id === t.id)) loadTopic(t.id);
+    else openPublicTopic(t);
+  });
+  $("pub-kind-pills")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pk]");
+    if (!b) return;
+    pubKind = b.dataset.pk;
+    $$("[data-pk]", $("pub-kind-pills")).forEach((x) =>
+      x.classList.toggle("active", x === b),
+    );
+    renderGrid();
+  });
+  $("pub-search")?.addEventListener("input", (e) => {
+    pubQ = e.target.value;
+    renderGrid();
+  });
 }
 
 // ── ASK AI & SHARE ACCESS ─────────────────────────────────
@@ -2513,35 +2782,55 @@ let aiCtx = "",
   aiMsgs = [];
 function openAskAI(kind, id) {
   const isQ = kind === "q",
+    isSd = isQ && isSDTopic(state.activeTopicObj),
     q = (isQ ? state.questions : dsa).find((x) => x.id === id);
   if (!q) return;
   aiMsgs = [];
-  aiCtx = isQ
-    ? `Interview question: ${q.question}\n\nSaved answer (Markdown):\n${q.answer || "(no answer saved yet)"}`
-    : `DSA problem: ${q.name}\nLink: ${q.link || "n/a"}\nTopic: ${q.topic || "n/a"}\nAlgorithm: ${q.algorithm || "n/a"}\nDifficulty: ${q.difficulty}\nLearner's notes: ${q.notes || "none"}`;
+  aiCtx = isSd
+    ? `System Design concept: ${q.question}\n\nNotes (Markdown):\n${q.answer || "(no notes saved yet)"}`
+    : isQ
+      ? `Interview question: ${q.question}\n\nSaved answer (Markdown):\n${q.answer || "(no answer saved yet)"}`
+      : `DSA problem: ${q.name}\nLink: ${q.link || "n/a"}\nTopic: ${q.topic || "n/a"}\nAlgorithm: ${q.algorithm || "n/a"}\nDifficulty: ${q.difficulty}\nLearner's notes: ${q.notes || "none"}`;
   $("ai-title").textContent = isQ ? q.question : q.name;
   $("ai-chips").innerHTML = (
-    isQ
+    isSd
       ? [
-          "Explain this simply",
-          "Give a real-world example",
-          "What follow-up questions might be asked?",
-          "Common mistakes?",
+          "Trade-offs & bottlenecks?",
+          "How does this scale 10x?",
+          "Failure modes & SPOFs?",
+          "Interview follow-ups?",
         ]
-      : [
-          "Give me a hint",
-          "Explain the approach",
-          "Time & space complexity?",
-          "Which algorithm/pattern is best?",
-        ]
+      : isQ
+        ? [
+            "Explain this simply",
+            "Give a real-world example",
+            "What follow-up questions might be asked?",
+            "Common mistakes?",
+          ]
+        : [
+            "Give me a hint",
+            "Explain the approach",
+            "Time & space complexity?",
+            "Which algorithm/pattern is best?",
+          ]
   )
     .map((c) => `<button class="ai-chip">${esc(c)}</button>`)
     .join("");
   $("ai-log").innerHTML =
-    `<div class="ai-hint">Ask anything about this ${isQ ? "answer" : "problem"}.</div>`;
+    `<div class="ai-hint">Ask anything about this ${isSd ? "concept" : isQ ? "answer" : "problem"}.</div>`;
   show("ai-modal");
   setTimeout(() => $("ai-input").focus(), 50);
 }
+document.addEventListener("click", (e) => {
+  const w = e.target.closest(".mermaid-wrapper");
+  if (!w || !w.querySelector("svg") || e.target.closest("#mm-lightbox")) return;
+  $("mm-lb-body").innerHTML = w.innerHTML;
+  show("mm-lightbox");
+});
+$("mm-lb-close").onclick = () => hide("mm-lightbox");
+$("mm-lightbox").onclick = (e) => {
+  if (e.target === $("mm-lightbox")) hide("mm-lightbox");
+};
 async function sendAI(text) {
   text = text.trim();
   if (!text || $("ai-send").disabled) return;
